@@ -46,6 +46,11 @@ Jalankan server dengan Python 3.9+ (tanpa dependensi tambahan), lalu buka
 python3 webapp.py
 ```
 
+### Website deploy
+
+Setelah menjalankan server, buka link berikut ini 
+`https://shenaavv.github.io/ecc-evoting/docs/index.html`
+
 Masuk sebagai pemilih dengan `pemilih-01` / `suara2026` untuk memberikan satu
 suara, atau pilih **Buat akun** untuk mendaftarkan pemilih demo baru sebelum
 suara pertama masuk. Masuk sebagai panitia dengan `panitia` / `panitia2026`

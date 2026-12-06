@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f4f3ed">
+    <meta name="description" content="Demo edukasi e-voting dengan enkripsi ECC dan audit publik.">
+    <title>Suara — ECC E-Voting</title>
+    <link rel="stylesheet" href="/static/app.css">
+    <script src="/static/app.js" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="site-header">
+        <a class="brand" href="/" aria-label="Suara, kembali ke beranda">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 36 36" fill="none">
+              <path d="M18 3.5 30 8v9.1c0 7.3-4.9 12.4-12 15.4C10.9 29.5 6 24.4 6 17.1V8l12-4.5Z" stroke="currentColor" stroke-width="1.7"/>
+              <path d="M12 19.2c2.2-5.8 9.8-7.6 12 0-2.2 5.8-9.8 7.6-12 0Z" stroke="currentColor" stroke-width="1.7"/>
+              <circle cx="18" cy="19" r="2" fill="currentColor"/>
+            </svg>
+          </span>
+          <span class="brand-name">suara<span>.</span></span>
+          <span class="brand-divider"></span>
+          <span class="brand-caption">PAPAN PEMILIHAN</span>
+        </a>
+        <div class="header-right">
+          <span class="demo-label"><span class="live-dot"></span> DEMO LOKAL</span>
+          <div class="account-area" id="account-area" hidden>
+            <span class="account-name" id="account-name"></span>
+            <button class="logout-button" id="logout-button" type="button">Keluar <span aria-hidden="true">↗</span></button>
+          </div>
+          <a class="header-link" href="#cara-kerja">Cara kerja <span aria-hidden="true">↗</span></a>
+        </div>
+      </header>
+
+      <main>
+        <section class="hero">
+          <div class="hero-copy">
+            <div class="eyebrow"><span class="eyebrow-line"></span> PEMILIHAN BERBASIS ECC</div>
+            <h1>Suara Anda,<br><em>tetap rahasia.</em></h1>
+            <p class="hero-description">Satu pilihan. Terenkripsi dari awal hingga akhir. Hasilnya bisa diperiksa siapa saja.</p>
+            <div class="hero-foot">
+              <span class="election-code">PEMILIHAN <strong id="election-code">FP-KRIPTO-2026</strong></span>
+              <span class="hero-separator"></span>
+              <span class="curve-note">KURVA <strong>P-256</strong></span>
+            </div>
+          </div>
+          <div class="hero-graphic" aria-hidden="true">
+            <div class="graphic-orbit orbit-one"></div>
+            <div class="graphic-orbit orbit-two"></div>
+            <div class="graphic-orbit orbit-three"></div>
+            <div class="graphic-center">
+              <svg viewBox="0 0 82 82" fill="none">
+                <path d="M41 8 68 18v20.4c0 16.4-11 27.9-27 34.6-16-6.7-27-18.2-27-34.6V18L41 8Z" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M26.5 42c4.2-11.1 24.8-14.4 29 0-4.2 11.1-24.8 14.4-29 0Z" stroke="currentColor" stroke-width="1.5"/>
+                <circle cx="41" cy="41.5" r="4" fill="currentColor"/>
+              </svg>
+            </div>
+            <span class="graphic-tag tag-top">P-256 / EC-ELGAMAL</span>
+            <span class="graphic-tag tag-bottom">PRIVASI, DENGAN BUKTI.</span>
+            <span class="graphic-point point-a"></span>
+            <span class="graphic-point point-b"></span>
+            <span class="graphic-point point-c"></span>
+          </div>
+          <div class="hero-stamp"><span>01</span><span class="stamp-rule"></span><span>3</span></div>
+        </section>
+
+        <section class="notice-row" aria-label="Peringatan sistem demo">
+          <span class="notice-icon" aria-hidden="true">i</span>
+          <p><strong>Prototipe edukasi, bukan pemilu sungguhan.</strong> Akun dan kata sandi disediakan untuk demo; bukan identitas resmi.</p>
+          <span class="notice-side">UNTUK PEMBELAJARAN</span>
+        </section>
+
+        <section class="login-panel" id="login-panel">
+          <div class="login-copy">
+            <span class="section-kicker">LAYANAN PEMILIHAN</span>
+            <h2>Satu pemilih.<br><em>Satu suara.</em></h2>
+            <p>Masuk sebagai pemilih untuk memberikan suara, atau buat akun sebelum pemungutan dimulai. Panitia mengelola penutupan dan pemeriksaan hasil.</p>
+            <div class="login-security"><span class="security-mark" aria-hidden="true">⌑</span><span>Sesi masuk terlindungi cookie HttpOnly<br><strong>Berakhir otomatis setelah 8 jam</strong></span></div>
+          </div>
+          <div class="auth-panel">
+            <div class="auth-tabs" role="tablist" aria-label="Masuk atau buat akun">
+              <button class="auth-tab is-active" id="login-tab" type="button" role="tab" aria-selected="true" aria-controls="login-form">Masuk</button>
+              <button class="auth-tab" id="register-tab" type="button" role="tab" aria-selected="false" aria-controls="register-form">Buat akun</button>
+            </div>
+            <p class="registration-closed" id="registration-closed-note" hidden>Pendaftaran ditutup setelah suara pertama masuk.</p>
+            <form class="login-form" id="login-form">
+              <span class="card-overline">MASUK KE AKUN</span>
+              <label for="username">Nama akun</label>
+              <input id="username" name="username" autocomplete="username" maxlength="64" required>
+              <label for="password">Kata sandi</label>
+              <input id="password" name="password" type="password" autocomplete="current-password" maxlength="128" required>
+              <button class="button button-primary login-submit" id="login-submit" type="submit">
+                <span>Masuk</span><span class="button-arrow" aria-hidden="true">↗</span>
+              </button>
+              <div class="login-message" id="login-message" role="status" aria-live="polite"></div>
+              <div class="credential-note">
+                <span>AKUN PANITIA DEMO</span>
+                <code>Pemilih: pemilih-01 / suara2026</code>
+                <code>Panitia: panitia / panitia2026</code>
+              </div>
+            </form>
+            <form class="login-form" id="register-form" hidden>
+              <span class="card-overline">DAFTAR AKUN PEMILIH</span>
+              <label for="new-username">Nama akun</label>
+              <input id="new-username" name="username" autocomplete="username" minlength="3" maxlength="24" required>
+              <label for="new-password">Kata sandi <span class="input-hint">minimal 8 karakter</span></label>
+              <input id="new-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
+              <label for="confirm-password">Ulangi kata sandi</label>
+              <input id="confirm-password" name="confirmation" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
+              <button class="button button-primary login-submit" id="register-submit" type="submit">
+                <span>Buat akun pemilih</span><span class="button-arrow" aria-hidden="true">↗</span>
+              </button>
+              <div class="login-message" id="register-message" role="status" aria-live="polite"></div>
+            </form>
+          </div>
+        </section>
+
+        <section class="dashboard" id="dashboard" hidden>
+          <div class="main-column">
+            <div class="section-heading">
+              <div>
+                <span class="section-kicker" id="dashboard-kicker">01 / SURAT SUARA</span>
+                <h2 id="dashboard-title">Pilih dengan yakin.</h2>
+              </div>
+              <span class="status-chip" id="election-status"><span class="status-indicator"></span> PEMILIHAN DIBUKA</span>
+            </div>
+
+            <form class="ballot-card" id="ballot-form">
+              <div class="ballot-topline">
+                <div>
+                  <p class="card-overline">PEMILIHAN KETUA UMUM</p>
+                  <p class="card-subtitle">Pilih satu kandidat untuk meneruskan langkah berikutnya.</p>
+                </div>
+                <span class="ballot-number">01<span> / 01</span></span>
+              </div>
+
+              <fieldset class="candidate-field">
+                <legend>KANDIDAT <span id="candidate-count">03 PILIHAN</span></legend>
+                <div class="candidate-list" id="candidate-list"></div>
+              </fieldset>
+
+              <div class="ballot-actions">
+                <p class="privacy-note"><span class="privacy-lock" aria-hidden="true">⌑</span> Pilihan dienkripsi sebelum dihitung.</p>
+                <button class="button button-primary" type="submit" id="submit-vote">
+                  <span>Kirim suara</span>
+                  <span class="button-arrow" aria-hidden="true">↗</span>
+                </button>
+              </div>
+              <div class="form-message" id="vote-message" role="status" aria-live="polite"></div>
+            </form>
+
+            <section class="admin-welcome" id="admin-welcome" hidden>
+              <span class="section-kicker">AKSES PANITIA</span>
+              <h2>Ringkasan pemilihan.</h2>
+              <p>Pantau tanda terima yang masuk. Setelah pemungutan suara selesai, tutup pemilihan untuk memulai tally yang dapat diaudit.</p>
+            </section>
+
+            <section class="results-card" id="results-card" hidden>
+              <div class="results-heading">
+                <div>
+                  <span class="section-kicker">03 / HASIL TERVERIFIKASI</span>
+                  <h2>Ringkasan suara.</h2>
+                </div>
+                <span class="verified-badge" id="audit-status">AUDIT VALID</span>
+              </div>
+              <div class="results-list" id="results-list"></div>
+              <div class="results-footer">
+                <span id="total-votes">0 suara dihitung</span>
+                <button class="text-button" id="download-board" type="button">Unduh data audit <span aria-hidden="true">↓</span></button>
+              </div>
+            </section>
+          </div>
+
+          <aside class="side-column">
+            <section class="turnout-card">
+              <div class="side-card-heading">
+                <div>
+                  <span class="section-kicker">KEIKUTSERTAAN</span>
+                  <h3>Suara masuk</h3>
+                </div>
+                <span class="turnout-icon" aria-hidden="true">↗</span>
+              </div>
+              <div class="turnout-number"><span id="ballots-cast">00</span><span class="turnout-total"> / <span id="eligible-voters">08</span></span></div>
+              <div class="progress-track"><span class="progress-fill" id="turnout-progress"></span></div>
+              <div class="turnout-caption"><span id="turnout-percent">0%</span><span>pemilih demo</span></div>
+            </section>
+
+            <section class="ledger-card">
+              <div class="side-card-heading">
+                <div>
+                  <span class="section-kicker">02 / PAPAN PUBLIK</span>
+                  <h3>Jejak penerimaan</h3>
+                </div>
+                <span class="ledger-count" id="receipt-count">00</span>
+              </div>
+              <p class="ledger-intro">Setiap suara yang lolos verifikasi mendapat tanda terima digital.</p>
+              <ol class="receipt-list" id="receipt-list"></ol>
+              <div class="ledger-empty" id="ledger-empty">
+                <span class="empty-mark" aria-hidden="true">—</span>
+                <span>Belum ada tanda terima.<br>Jadilah suara pertama.</span>
+              </div>
+              <div class="ledger-foot"><span class="ledger-pulse"></span> RANTAI HASH AKTIF</div>
+            </section>
+
+            <section class="admin-card" id="admin-card" hidden>
+              <span class="section-kicker">PENUTUPAN</span>
+              <p>Semua suara sudah masuk? Jalankan tally bersama seluruh trustee dan periksa hasilnya.</p>
+              <button class="button button-outline" id="close-election" type="button">
+                <span>Tutup & hitung suara</span>
+                <span aria-hidden="true">↗</span>
+              </button>
+              <span class="admin-hint">AKSI DEMO · TIDAK DAPAT DIBATALKAN</span>
+              <div class="form-message" id="admin-message" role="status" aria-live="polite"></div>
+            </section>
+          </aside>
+        </section>
+
+        <section class="how-it-works" id="cara-kerja">
+          <div class="how-heading">
+            <span class="section-kicker">SEDERHANA DI DEPAN. KUAT DI BELAKANG.</span>
+            <h2>Tiga lapis kepercayaan.</h2>
+          </div>
+          <div class="principles">
+            <article class="principle">
+              <span class="principle-number">01</span>
+              <div><h3>Rahasia</h3><p>EC-ElGamal mengenkripsi pilihan. Papan publik mencatat tanda terima, bukan isi suara.</p></div>
+              <span class="principle-symbol" aria-hidden="true">⌑</span>
+            </article>
+            <article class="principle">
+              <span class="principle-number">02</span>
+              <div><h3>Terbukti</h3><p>Bukti zero-knowledge memastikan satu suara sah tanpa membuka pilihan pemilih.</p></div>
+              <span class="principle-symbol" aria-hidden="true">◎</span>
+            </article>
+            <article class="principle">
+              <span class="principle-number">03</span>
+              <div><h3>Terbuka</h3><p>Siapa pun dapat mengaudit rantai hash dan bukti dekripsi setelah tally.</p></div>
+              <span class="principle-symbol" aria-hidden="true">↗</span>
+            </article>
+          </div>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <a class="footer-brand" href="/">suara<span>.</span></a>
+        <span>PROYEK KRIPTOGRAFI · ECC P-256</span>
+        <span>PROTOTIPE PEMBELAJARAN · 2026</span>
+      </footer>
+    </div>
+  </body>
+</html>

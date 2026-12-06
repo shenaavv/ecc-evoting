@@ -34,21 +34,42 @@ Hanya memakai **pustaka standar Python** (tanpa `pip install`). Butuh Python 3.9
 
 ```bash
 cd ecc-evoting
-python main.py all          # semua demo berurutan (~5 detik)
+python3 main.py all         # semua demo berurutan (~5 detik)
 ```
 
-Perintah lain (`python3` di Linux/macOS):
+### Website e-voting (demo lokal)
+
+Jalankan server dengan Python 3.9+ (tanpa dependensi tambahan), lalu buka
+`http://127.0.0.1:8000` di browser:
 
 ```bash
-python main.py toy          # ECC pada kurva mainan + contoh-contoh persis dari slide
-python main.py ecdh         # ECDH P-256 + chat terenkripsi + serangan MITM ditolak
-python main.py sign         # ECDSA: tanda tangan dokumen, login tanpa password
-python main.py vote         # e-voting terenkripsi -> menulis board.json
-python main.py vote --voters 10 --candidates "Andi,Budi,Citra,Dewi"
-python main.py vote --interactive      # pemilih memilih lewat keyboard
-python main.py audit board.json        # audit publik hasil pemilihan
-python main.py attack --max-bits 32    # simulasi serangan ECDLP + nonce-reuse ECDSA
-python main.py test         # 30 unit test
+python3 webapp.py
+```
+
+Masuk sebagai pemilih dengan `pemilih-01` / `suara2026` untuk memberikan satu
+suara, atau pilih **Buat akun** untuk mendaftarkan pemilih demo baru sebelum
+suara pertama masuk. Masuk sebagai panitia dengan `panitia` / `panitia2026`
+untuk menutup pemilihan, menghitung tally, dan menjalankan audit publik.
+Berkas audit dapat diunduh setelah tally. Status pemilihan, akun baru, dan sesi
+disimpan di memori, lalu kembali ke awal saat server dihentikan.
+
+Website ini hanya prototipe edukasi lokal. Registrasi terbuka tidak memverifikasi
+identitas pemilih, akun panitia memakai kata sandi demo tetap, data tidak
+persisten, dan aritmetika ECC bukan constant-time. Jangan gunakan untuk pemilu
+sungguhan.
+
+Perintah CLI lainnya:
+
+```bash
+python3 main.py toy         # ECC pada kurva mainan + contoh-contoh persis dari slide
+python3 main.py ecdh        # ECDH P-256 + chat terenkripsi + serangan MITM ditolak
+python3 main.py sign        # ECDSA: tanda tangan dokumen, login tanpa password
+python3 main.py vote        # e-voting terenkripsi -> menulis board.json
+python3 main.py vote --voters 10 --candidates "Andi,Budi,Citra,Dewi"
+python3 main.py vote --interactive     # pemilih memilih lewat keyboard
+python3 main.py audit board.json       # audit publik hasil pemilihan
+python3 main.py attack --max-bits 32   # simulasi serangan ECDLP + nonce-reuse ECDSA
+python3 main.py test        # seluruh unit test
 ```
 
 ## Cara kerja e-voting (ringkas)
@@ -63,7 +84,7 @@ python main.py test         # 30 unit test
 4. **Tally.** Ciphertext dijumlahkan per kandidat (sifat homomorfik: `Enc(a)+Enc(b)=Enc(a+b)`), tanpa mendekripsi suara
    individu. Setiap trustee memberi dekripsi parsial `D_i = d_i·T1` beserta bukti Chaum-Pedersen. Hasil `T2 - ΣD_i = (jumlah suara)·G`,
    lalu jumlah suara (kecil) dicari dengan ECDLP skala kecil (BSGS).
-5. **Audit.** Siapa pun dengan `board.json` dapat memverifikasi ulang semuanya (`python main.py audit`).
+5. **Audit.** Siapa pun dengan `board.json` dapat memverifikasi ulang semuanya (`python3 main.py audit`).
 
 Penjelasan matematika dan hubungannya dengan slide ada di **`PENJELASAN.md`**.
 
@@ -72,10 +93,12 @@ Penjelasan matematika dan hubungannya dengan slide ada di **`PENJELASAN.md`**.
 ```
 ecc-evoting/
   main.py            CLI (titik masuk)
+  webapp.py          server website demo lokal (stdlib Python)
   demos.py           demo terpandu
+  web/               UI responsif: HTML, CSS, JavaScript tanpa framework
   ecc/               ECC dari nol: curves, ecdh, ecdsa, elgamal, zkp, dlog, util
   evoting/           election.py (sistem), audit.py (audit publik)
-  tests/             30 unit test (termasuk interoperabilitas dengan OpenSSL bila `cryptography` terpasang)
+  tests/             unit test ECC, e-voting, dan website
 ```
 
 ## Verifikasi kebenaran

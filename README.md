@@ -95,7 +95,7 @@ ecc-evoting/
   main.py            CLI (titik masuk)
   webapp.py          server website demo lokal (stdlib Python)
   demos.py           demo terpandu
-  web/               UI responsif: HTML, CSS, JavaScript tanpa framework
+  docs/              UI responsif dan pratinjau statis GitHub Pages
   ecc/               ECC dari nol: curves, ecdh, ecdsa, elgamal, zkp, dlog, util
   evoting/           election.py (sistem), audit.py (audit publik)
   tests/             unit test ECC, e-voting, dan website
@@ -123,5 +123,5 @@ Ini prototipe edukasi, **bukan sistem pemilu produksi**.
 
 - Threshold t-of-n dengan Shamir secret sharing, atau DKG tanpa dealer.
 - Pollard-rho untuk serangan ECDLP (memori O(1)), dan perbandingan kinerja ECC vs RSA.
-- Antarmuka web (Flask) untuk pemilih dan papan pengumuman.
+- Backend website produksi dengan basis data persisten dan layanan identitas terverifikasi.
 - Kurva Edwards (Ed25519/EdDSA) sebagai pembanding.

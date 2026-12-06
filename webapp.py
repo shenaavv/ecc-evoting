@@ -22,7 +22,7 @@ from evoting.audit import audit
 from evoting.election import BallotRejected, Election, Trustee, Voter
 
 ROOT = Path(__file__).resolve().parent
-WEB_ROOT = ROOT / "web"
+WEB_ROOT = ROOT / "docs"
 ELECTION_ID = "FP-KRIPTO-2026"
 DEFAULT_CANDIDATES = ("Andi", "Budi", "Citra")
 SESSION_TTL_SECONDS = 8 * 60 * 60
@@ -315,9 +315,9 @@ def create_handler(demo: DemoElection):
             path = urlsplit(self.path).path
             if path == "/":
                 self._send_file(WEB_ROOT / "index.html", "text/html; charset=utf-8")
-            elif path == "/static/app.css":
+            elif path == "/app.css":
                 self._send_file(WEB_ROOT / "app.css", "text/css; charset=utf-8")
-            elif path == "/static/app.js":
+            elif path == "/app.js":
                 self._send_file(WEB_ROOT / "app.js", "text/javascript; charset=utf-8")
             elif path == "/api/state":
                 self._send_json(demo.state(self._session_token()))

@@ -264,6 +264,29 @@ button { cursor: pointer; }
 .principle h3 { margin: 0; font-family: var(--serif); font-size: 18px; font-weight: 400; }
 .principle p { max-width: 255px; margin: 7px 0 0; color: #818a80; font-size: 9px; line-height: 1.6; }
 .principle-symbol { color: #94a182; font-size: 21px; text-align: right; }
+
+.code-map { margin-top: 34px; padding: 38px 0 42px; border-top: 1px solid var(--line); }
+.code-map-heading { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, .8fr); align-items: end; gap: 30px; margin-bottom: 25px; }
+.code-map-heading h2 { margin: 7px 0 0; font-family: var(--serif); font-size: 30px; font-weight: 400; letter-spacing: -.7px; }
+.code-map-heading > p { max-width: 550px; margin: 0; color: #687584; font-size: 14px; line-height: 1.65; }
+.code-map-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+.code-module { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 13px; padding: 22px 24px 22px 3px; border-bottom: 1px solid var(--line); }
+.code-module:nth-child(even) { padding-left: 22px; border-left: 1px solid var(--line); }
+.code-module:nth-last-child(-n+2) { border-bottom: 0; }
+.code-index, .flow-index { color: #8a9387; font-size: 11px; font-weight: 700; letter-spacing: 1px; }
+.code-module h3 { margin: 0; font-family: var(--serif); font-size: 20px; font-weight: 400; }
+.code-path { display: block; margin-top: 7px; color: #516b5a; font-family: "SFMono-Regular", Consolas, monospace; font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; }
+.code-module p { margin: 11px 0 0; color: #687584; font-size: 14px; line-height: 1.65; }
+.code-module p code, .code-flow p code { color: #405d4b; font-family: "SFMono-Regular", Consolas, monospace; font-size: .92em; }
+.code-flow { margin-top: 29px; padding: 22px 23px 24px; border: 1px solid var(--line); background: #efeee6; }
+.code-flow-heading .section-kicker { color: #7b8778; }
+.code-flow-heading h3 { margin: 7px 0 19px; font-family: var(--serif); font-size: 23px; font-weight: 400; }
+.code-flow ol { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+.code-flow li { display: grid; grid-template-columns: 22px minmax(0, 1fr); align-content: start; gap: 8px; padding-top: 14px; border-top: 1px solid #d9dacf; }
+.code-flow li strong { color: var(--ink); font-size: 14px; font-weight: 650; }
+.code-flow li p { margin: 6px 0 0; color: #687584; font-size: 13px; line-height: 1.55; }
+.code-map-note { margin: 17px 0 0; padding: 14px 16px; border-left: 3px solid var(--lime); background: #f0efe7; color: #687584; font-size: 14px; line-height: 1.6; }
+.code-map-note strong { color: var(--ink); font-weight: 650; }
 .site-footer { display: flex; align-items: center; justify-content: space-between; min-height: 73px; border-top: 1px solid var(--line); color: #8a9289; }
 .footer-brand { color: var(--ink); font-size: 21px; text-decoration: none; }
 .site-footer > span { font-size: 7px; letter-spacing: 1px; }
@@ -275,6 +298,7 @@ button { cursor: pointer; }
   .hero-graphic { width: 39%; }
   .dashboard { grid-template-columns: minmax(0, 1.35fr) minmax(250px, .85fr); gap: 26px; }
   .ballot-card { padding-right: 21px; padding-left: 21px; }
+  .code-flow ol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (max-width: 720px) {
@@ -318,6 +342,15 @@ button { cursor: pointer; }
   .principle { min-height: 95px; padding: 18px 8px 16px 2px; }
   .principle + .principle { padding-left: 2px; border-left: 0; border-top: 1px solid #dedfd6; }
   .principle p { max-width: none; }
+  .code-map { margin-top: 22px; padding-top: 30px; }
+  .code-map-heading { grid-template-columns: 1fr; gap: 10px; }
+  .code-map-heading h2 { font-size: 27px; }
+  .code-map-grid, .code-flow ol { grid-template-columns: 1fr; }
+  .code-module, .code-module:nth-child(even) { padding: 19px 3px; border-left: 0; }
+  .code-module:nth-last-child(2) { border-bottom: 1px solid var(--line); }
+  .code-module:last-child { border-bottom: 0; }
+  .code-flow { padding: 18px 15px; }
+  .code-flow-heading h3 { font-size: 21px; }
   .site-footer { align-items: start; flex-wrap: wrap; gap: 8px 16px; padding: 17px 0; }
   .footer-brand { flex-basis: 100%; }
   .results-card { padding: 20px 15px 14px; }

@@ -118,9 +118,18 @@ class TestLoginHTTP(unittest.TestCase):
             self.assertEqual(response.status, 200)
             self.assertIn('id="login-form"', page)
             self.assertIn('id="register-form"', page)
-        with self.client.open(self.base_url + "/static/app.js") as response:
+            self.assertIn('href="./"', page)
+            self.assertIn('href="app.css"', page)
+            self.assertIn('src="app.js"', page)
+            self.assertIn('id="peta-kode"', page)
+            self.assertIn("evoting/election.py", page)
+            self.assertIn("GitHub Pages hanya menjalankan simulasi browser.", page)
+        with self.client.open(self.base_url + "/app.js") as response:
             self.assertEqual(response.status, 200)
             self.assertIn(b"/api/login", response.read())
+        with self.client.open(self.base_url + "/app.css") as response:
+            self.assertEqual(response.status, 200)
+            self.assertIn(b"Georgia", response.read())
 
     def test_registration_creates_session_and_updates_voter_roll(self):
         status, response = self.post(

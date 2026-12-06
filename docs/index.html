@@ -4,15 +4,15 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f4f3ed">
-    <meta name="description" content="Demo edukasi e-voting dengan enkripsi ECC dan audit publik.">
+    <meta name="description" content="Prototipe edukasi e-voting: backend lokal memakai ECC, sedangkan pratinjau GitHub Pages hanya simulasi browser.">
     <title>Suara — ECC E-Voting</title>
-    <link rel="stylesheet" href="/static/app.css">
-    <script src="/static/app.js" defer></script>
+    <link rel="stylesheet" href="app.css">
+    <script src="app.js" defer></script>
   </head>
   <body>
     <div class="page-shell">
       <header class="site-header">
-        <a class="brand" href="/" aria-label="Suara, kembali ke beranda">
+        <a class="brand" href="./" aria-label="Suara, kembali ke beranda">
           <span class="brand-mark" aria-hidden="true">
             <svg viewBox="0 0 36 36" fill="none">
               <path d="M18 3.5 30 8v9.1c0 7.3-4.9 12.4-12 15.4C10.9 29.5 6 24.4 6 17.1V8l12-4.5Z" stroke="currentColor" stroke-width="1.7"/>
@@ -25,25 +25,26 @@
           <span class="brand-caption">PAPAN PEMILIHAN</span>
         </a>
         <div class="header-right">
-          <span class="demo-label"><span class="live-dot"></span> DEMO LOKAL</span>
+          <span class="demo-label" id="deployment-mode"><span class="live-dot"></span> DEMO LOKAL</span>
           <div class="account-area" id="account-area" hidden>
             <span class="account-name" id="account-name"></span>
             <button class="logout-button" id="logout-button" type="button">Keluar <span aria-hidden="true">↗</span></button>
           </div>
           <a class="header-link" href="#cara-kerja">Cara kerja <span aria-hidden="true">↗</span></a>
+          <a class="header-link" href="#peta-kode">Peta kode <span aria-hidden="true">↗</span></a>
         </div>
       </header>
 
       <main>
         <section class="hero">
           <div class="hero-copy">
-            <div class="eyebrow"><span class="eyebrow-line"></span> PEMILIHAN BERBASIS ECC</div>
-            <h1>Suara Anda,<br><em>tetap rahasia.</em></h1>
-            <p class="hero-description">Satu pilihan. Terenkripsi dari awal hingga akhir. Hasilnya bisa diperiksa siapa saja.</p>
+            <div class="eyebrow"><span class="eyebrow-line"></span> <span id="eyebrow-label">PEMILIHAN BERBASIS ECC</span></div>
+            <h1><span id="hero-title-first">Suara Anda,</span><br><em id="hero-title-second">tetap rahasia.</em></h1>
+            <p class="hero-description" id="hero-description">Satu pilihan. Terenkripsi dari awal hingga akhir. Hasilnya bisa diperiksa siapa saja.</p>
             <div class="hero-foot">
               <span class="election-code">PEMILIHAN <strong id="election-code">FP-KRIPTO-2026</strong></span>
               <span class="hero-separator"></span>
-              <span class="curve-note">KURVA <strong>P-256</strong></span>
+              <span class="curve-note">KURVA <strong id="curve-name">P-256</strong></span>
             </div>
           </div>
           <div class="hero-graphic" aria-hidden="true">
@@ -57,8 +58,8 @@
                 <circle cx="41" cy="41.5" r="4" fill="currentColor"/>
               </svg>
             </div>
-            <span class="graphic-tag tag-top">P-256 / EC-ELGAMAL</span>
-            <span class="graphic-tag tag-bottom">PRIVASI, DENGAN BUKTI.</span>
+            <span class="graphic-tag tag-top" id="graphic-tag-top">P-256 / EC-ELGAMAL</span>
+            <span class="graphic-tag tag-bottom" id="graphic-tag-bottom">PRIVASI, DENGAN BUKTI.</span>
             <span class="graphic-point point-a"></span>
             <span class="graphic-point point-b"></span>
             <span class="graphic-point point-c"></span>
@@ -68,7 +69,7 @@
 
         <section class="notice-row" aria-label="Peringatan sistem demo">
           <span class="notice-icon" aria-hidden="true">i</span>
-          <p><strong>Prototipe edukasi, bukan pemilu sungguhan.</strong> Akun dan kata sandi disediakan untuk demo; bukan identitas resmi.</p>
+          <p id="notice-copy"><strong>Prototipe edukasi, bukan pemilu sungguhan.</strong> <span id="notice-detail">Akun dan kata sandi disediakan untuk demo; bukan identitas resmi.</span></p>
           <span class="notice-side">UNTUK PEMBELAJARAN</span>
         </section>
 
@@ -77,7 +78,7 @@
             <span class="section-kicker">LAYANAN PEMILIHAN</span>
             <h2>Satu pemilih.<br><em>Satu suara.</em></h2>
             <p>Masuk sebagai pemilih untuk memberikan suara, atau buat akun sebelum pemungutan dimulai. Panitia mengelola penutupan dan pemeriksaan hasil.</p>
-            <div class="login-security"><span class="security-mark" aria-hidden="true">⌑</span><span>Sesi masuk terlindungi cookie HttpOnly<br><strong>Berakhir otomatis setelah 8 jam</strong></span></div>
+            <div class="login-security"><span class="security-mark" aria-hidden="true">⌑</span><span id="security-copy">Sesi masuk terlindungi cookie HttpOnly<br><strong>Berakhir otomatis setelah 8 jam</strong></span></div>
           </div>
           <div class="auth-panel">
             <div class="auth-tabs" role="tablist" aria-label="Masuk atau buat akun">
@@ -142,7 +143,7 @@
               </fieldset>
 
               <div class="ballot-actions">
-                <p class="privacy-note"><span class="privacy-lock" aria-hidden="true">⌑</span> Pilihan dienkripsi sebelum dihitung.</p>
+                <p class="privacy-note"><span class="privacy-lock" aria-hidden="true">⌑</span> <span id="privacy-copy">Pilihan dienkripsi sebelum dihitung.</span></p>
                 <button class="button button-primary" type="submit" id="submit-vote">
                   <span>Kirim suara</span>
                   <span class="button-arrow" aria-hidden="true">↗</span>
@@ -154,13 +155,13 @@
             <section class="admin-welcome" id="admin-welcome" hidden>
               <span class="section-kicker">AKSES PANITIA</span>
               <h2>Ringkasan pemilihan.</h2>
-              <p>Pantau tanda terima yang masuk. Setelah pemungutan suara selesai, tutup pemilihan untuk memulai tally yang dapat diaudit.</p>
+              <p id="admin-description">Pantau tanda terima yang masuk. Setelah pemungutan suara selesai, tutup pemilihan untuk memulai tally yang dapat diaudit.</p>
             </section>
 
             <section class="results-card" id="results-card" hidden>
               <div class="results-heading">
                 <div>
-                  <span class="section-kicker">03 / HASIL TERVERIFIKASI</span>
+                  <span class="section-kicker" id="results-kicker">03 / HASIL TERVERIFIKASI</span>
                   <h2>Ringkasan suara.</h2>
                 </div>
                 <span class="verified-badge" id="audit-status">AUDIT VALID</span>
@@ -168,7 +169,7 @@
               <div class="results-list" id="results-list"></div>
               <div class="results-footer">
                 <span id="total-votes">0 suara dihitung</span>
-                <button class="text-button" id="download-board" type="button">Unduh data audit <span aria-hidden="true">↓</span></button>
+                <button class="text-button" id="download-board" type="button"><span id="download-copy">Unduh data audit</span> <span aria-hidden="true">↓</span></button>
               </div>
             </section>
           </div>
@@ -195,13 +196,13 @@
                 </div>
                 <span class="ledger-count" id="receipt-count">00</span>
               </div>
-              <p class="ledger-intro">Setiap suara yang lolos verifikasi mendapat tanda terima digital.</p>
+              <p class="ledger-intro" id="ledger-intro">Setiap suara yang lolos verifikasi mendapat tanda terima digital.</p>
               <ol class="receipt-list" id="receipt-list"></ol>
               <div class="ledger-empty" id="ledger-empty">
                 <span class="empty-mark" aria-hidden="true">—</span>
                 <span>Belum ada tanda terima.<br>Jadilah suara pertama.</span>
               </div>
-              <div class="ledger-foot"><span class="ledger-pulse"></span> RANTAI HASH AKTIF</div>
+              <div class="ledger-foot"><span class="ledger-pulse"></span> <span id="ledger-foot-copy">RANTAI HASH AKTIF</span></div>
             </section>
 
             <section class="admin-card" id="admin-card" hidden>
@@ -219,31 +220,179 @@
 
         <section class="how-it-works" id="cara-kerja">
           <div class="how-heading">
-            <span class="section-kicker">SEDERHANA DI DEPAN. KUAT DI BELAKANG.</span>
-            <h2>Tiga lapis kepercayaan.</h2>
+            <span class="section-kicker" id="principles-kicker">SEDERHANA DI DEPAN. KUAT DI BELAKANG.</span>
+            <h2 id="principles-heading">Tiga lapis kepercayaan.</h2>
           </div>
           <div class="principles">
             <article class="principle">
               <span class="principle-number">01</span>
-              <div><h3>Rahasia</h3><p>EC-ElGamal mengenkripsi pilihan. Papan publik mencatat tanda terima, bukan isi suara.</p></div>
+              <div><h3>Rahasia</h3><p id="principle-secret">EC-ElGamal mengenkripsi pilihan. Papan publik mencatat tanda terima, bukan isi suara.</p></div>
               <span class="principle-symbol" aria-hidden="true">⌑</span>
             </article>
             <article class="principle">
               <span class="principle-number">02</span>
-              <div><h3>Terbukti</h3><p>Bukti zero-knowledge memastikan satu suara sah tanpa membuka pilihan pemilih.</p></div>
+              <div><h3>Terbukti</h3><p id="principle-proof">Bukti zero-knowledge memastikan satu suara sah tanpa membuka pilihan pemilih.</p></div>
               <span class="principle-symbol" aria-hidden="true">◎</span>
             </article>
             <article class="principle">
               <span class="principle-number">03</span>
-              <div><h3>Terbuka</h3><p>Siapa pun dapat mengaudit rantai hash dan bukti dekripsi setelah tally.</p></div>
+              <div><h3>Terbuka</h3><p id="principle-public">Siapa pun dapat mengaudit rantai hash dan bukti dekripsi setelah tally.</p></div>
               <span class="principle-symbol" aria-hidden="true">↗</span>
             </article>
+          </div>
+        </section>
+
+        <section class="code-map" id="peta-kode" aria-labelledby="code-map-title">
+          <div class="code-map-heading">
+            <div>
+              <span class="section-kicker">PETA SOURCE CODE</span>
+              <h2 id="code-map-title">Dari rumus sampai hasil.</h2>
+            </div>
+            <p>
+              Ikuti tanggung jawab file inti dan urutan kerja satu suara. Bagian ini menjelaskan backend
+              Python lokal; GitHub Pages hanya menjalankan simulasi browser.
+            </p>
+          </div>
+
+          <div class="code-map-grid">
+            <article class="code-module">
+              <span class="code-index">01</span>
+              <div>
+                <h3>Fondasi kurva eliptik</h3>
+                <code class="code-path">ecc/curves.py · ecc/util.py</code>
+                <p>
+                  <code>Curve</code> menyimpan parameter kurva dan titik basis. <code>add</code>,
+                  <code>double</code>, serta <code>mul</code> menjalankan operasi titik di GF(p);
+                  titik netral O direpresentasikan sebagai <code>None</code>. Utilitas menangani encoding
+                  dan hash menjadi skalar.
+                </p>
+              </div>
+            </article>
+
+            <article class="code-module">
+              <span class="code-index">02</span>
+              <div>
+                <h3>Enkripsi dan tally homomorfik</h3>
+                <code class="code-path">ecc/elgamal.py</code>
+                <p>
+                  Untuk suara bernilai <code>m</code>, mode lifted membuat
+                  <code>(rG, mG + rPK)</code>. Ciphertext bisa dijumlahkan tanpa membuka suara satu per satu;
+                  hasil dekripsinya adalah total suara, bukan pilihan individual.
+                </p>
+              </div>
+            </article>
+
+            <article class="code-module">
+              <span class="code-index">03</span>
+              <div>
+                <h3>Bukti dan tanda tangan</h3>
+                <code class="code-path">ecc/zkp.py · ecc/ecdsa.py</code>
+                <p>
+                  Bukti zero-knowledge menunjukkan setiap pilihan adalah 0 atau 1 dan jumlahnya tepat 1,
+                  tanpa membocorkan kandidat. ECDSA menandatangani surat suara agar perubahan data
+                  setelah ditandatangani dapat ditolak.
+                </p>
+              </div>
+            </article>
+
+            <article class="code-module">
+              <span class="code-index">04</span>
+              <div>
+                <h3>Aturan pemilihan</h3>
+                <code class="code-path">evoting/election.py</code>
+                <p>
+                  <code>build_ballot</code> menyusun ciphertext, bukti, dan tanda tangan.
+                  <code>Election.submit</code> memeriksa pemilih, mencegah suara ganda, lalu menambah
+                  surat suara valid ke papan berantai hash.
+                </p>
+              </div>
+            </article>
+
+            <article class="code-module">
+              <span class="code-index">05</span>
+              <div>
+                <h3>Dekripsi total dan audit</h3>
+                <code class="code-path">evoting/election.py · evoting/audit.py · ecc/dlog.py</code>
+                <p>
+                  Trustee menghitung bagian dekripsi dan membuktikan kebenarannya. Tally menggabungkan
+                  bagian itu, lalu BSGS mencari jumlah kecil pada kurva. Audit mengulang pemeriksaan
+                  rantai, surat suara, bukti, dan hasil yang diumumkan.
+                </p>
+              </div>
+            </article>
+
+            <article class="code-module">
+              <span class="code-index">06</span>
+              <div>
+                <h3>Pertukaran kunci (demo terpisah)</h3>
+                <code class="code-path">ecc/ecdh.py</code>
+                <p>
+                  ECDH membuat rahasia bersama, lalu HKDF menurunkan kunci sesi untuk demonstrasi kanal
+                  pesan. Ini contoh pembelajaran tersendiri, bukan mekanisme enkripsi surat suara utama.
+                </p>
+              </div>
+            </article>
+
+            <article class="code-module">
+              <span class="code-index">07</span>
+              <div>
+                <h3>Perintah, demo, dan tes</h3>
+                <code class="code-path">main.py · demos.py · tests/ · PENJELASAN.md</code>
+                <p>
+                  <code>main.py</code> memilih demo lewat command line; <code>demos.py</code> merangkai
+                  contoh ECC, voting, dan audit. <code>tests/</code> menguji operasi dan perilaku,
+                  sedangkan <code>PENJELASAN.md</code> memuat uraian matematika lebih rinci.
+                </p>
+              </div>
+            </article>
+
+            <article class="code-module">
+              <span class="code-index">08</span>
+              <div>
+                <h3>Server dan antarmuka</h3>
+                <code class="code-path">webapp.py · docs/index.html · docs/app.js · docs/app.css</code>
+                <p>
+                  Server lokal menangani akun demo, sesi, API, dan menghubungkan UI ke mesin voting.
+                  HTML membentuk halaman, JavaScript mengatur interaksi, dan CSS mengatur tampilan.
+                  Di Pages, Python tidak berjalan: suara hanya simulasi lokal di browser.
+                </p>
+              </div>
+            </article>
+          </div>
+
+          <div class="code-flow">
+            <div class="code-flow-heading">
+              <span class="section-kicker">URUTAN EKSEKUSI BACKEND</span>
+              <h3>Yang terjadi saat satu suara dikirim</h3>
+            </div>
+            <ol>
+              <li>
+                <span class="flow-index">01</span>
+                <div><strong>Autentikasi</strong><p><code>webapp.py</code> memeriksa sesi dan peran pemilih.</p></div>
+              </li>
+              <li>
+                <span class="flow-index">02</span>
+                <div><strong>Buat surat suara</strong><p><code>Voter.cast</code> membuat pilihan terenkripsi dengan bukti dan tanda tangan.</p></div>
+              </li>
+              <li>
+                <span class="flow-index">03</span>
+                <div><strong>Verifikasi dan catat</strong><p><code>Election.submit</code> memeriksa surat suara lalu membuat tanda terima berantai hash.</p></div>
+              </li>
+              <li>
+                <span class="flow-index">04</span>
+                <div><strong>Hitung total</strong><p>Semua trustee membantu mendekripsi tally; pilihan individual tidak dibuka.</p></div>
+              </li>
+              <li>
+                <span class="flow-index">05</span>
+                <div><strong>Audit ulang</strong><p><code>evoting/audit.py</code> memverifikasi papan dan hasil sebelum dipublikasikan.</p></div>
+              </li>
+            </ol>
           </div>
         </section>
       </main>
 
       <footer class="site-footer">
-        <a class="footer-brand" href="/">suara<span>.</span></a>
+        <a class="footer-brand" href="./">suara<span>.</span></a>
         <span>PROYEK KRIPTOGRAFI · ECC P-256</span>
         <span>PROTOTIPE PEMBELAJARAN · 2026</span>
       </footer>

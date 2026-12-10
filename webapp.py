@@ -1,5 +1,15 @@
 #!/usr/bin/env python3
-"""Local web interface for the educational ECC e-voting prototype."""
+"""Local web interface for the educational ECC e-voting prototype.
+
+Pembagian peran (F1):
+  * browser pemilih  : membuat kunci ECDSA, mengenkripsi pilihan (EC-ElGamal), membuat bukti ZK,
+                       dan menandatangani surat suara (docs/ecc.js + docs/evoting.js).
+  * server ini       : hanya menerima kunci PUBLIK pemilih dan surat suara yang sudah terenkripsi,
+                       lalu memanggil Election.submit(). Server tidak pernah menerima pilihan polos
+                       maupun kunci privat pemilih.
+  * trustee          : demi kesederhanaan demo, ketiga trustee masih berjalan di proses yang sama
+                       (lihat Batasan di README; versi terpisah ada di trustee.py untuk CLI).
+"""
 from __future__ import annotations
 
 import hashlib
@@ -19,7 +29,8 @@ from urllib.parse import urlsplit
 
 from ecc import P256
 from evoting.audit import audit
-from evoting.election import BallotRejected, Election, Trustee, Voter
+from evoting.election import (MIN_BALLOTS_FOR_TALLY, BallotRejected, Election, TallyRefused, Trustee, pt_from_hex,
+                              pt_hex)
 
 ROOT = Path(__file__).resolve().parent
 WEB_ROOT = ROOT / "docs"
@@ -55,13 +66,12 @@ class DemoElection:
         candidates: tuple[str, ...] = DEFAULT_CANDIDATES,
         voter_count: int = 8,
         trustee_count: int = 3,
+        min_ballots: int = MIN_BALLOTS_FOR_TALLY,
     ):
         self._lock = threading.RLock()
         self.candidates = list(candidates)
-        self.voters = [Voter(P256, f"pemilih-{i + 1:02d}") for i in range(voter_count)]
-        self.voter_by_id = {voter.id: voter for voter in self.voters}
         self._credentials: dict[str, tuple[bytes, bytes, str]] = {}
-        for voter_id in self.voter_by_id:
+        for voter_id in (f"pemilih-{i + 1:02d}" for i in range(voter_count)):
             salt = secrets.token_bytes(16)
             self._credentials[voter_id] = (
                 salt,
@@ -79,14 +89,30 @@ class DemoElection:
         self.trustees = [
             Trustee(P256, ELECTION_ID, f"trustee-{i + 1}") for i in range(trustee_count)
         ]
-        registry = {voter_id: voter.pub for voter_id, voter in self.voter_by_id.items()}
+        # Registry kunci publik pemilih kosong di awal: tiap akun mengikat kunci yang dibuat
+        # browser-nya sendiri, satu kali, selama pemilihan dibuka (bind_key / register).
         self.election = Election(
             P256,
             ELECTION_ID,
             self.candidates,
             [trustee.public() for trustee in self.trustees],
-            registry,
+            {},
+            min_ballots=min_ballots,
         )
+
+    @property
+    def voter_count(self) -> int:
+        return sum(1 for _salt, _digest, role in self._credentials.values() if role == "voter")
+
+    @staticmethod
+    def _parse_public_key(public_key: Any):
+        try:
+            point = pt_from_hex(P256, public_key)
+        except (TypeError, ValueError):
+            point = None
+        if not P256.is_valid_public(point):
+            raise WebRequestError("Kunci publik pemilih tidak valid.", HTTPStatus.BAD_REQUEST)
+        return point
 
     def login(self, username: Any, password: Any) -> str:
         if (
@@ -112,7 +138,8 @@ class DemoElection:
             self._sessions[token] = (username, time.monotonic() + SESSION_TTL_SECONDS)
         return token
 
-    def register(self, username: Any, password: Any, confirmation: Any) -> str:
+    def register(self, username: Any, password: Any, confirmation: Any, public_key: Any = None) -> str:
+        """Buat akun pemilih. public_key (hex titik P-256) dibuat di browser; kunci privatnya tidak dikirim."""
         if not isinstance(username, str) or not re.fullmatch(r"[a-zA-Z0-9._-]{3,24}", username):
             raise WebRequestError(
                 "Nama akun harus 3–24 karakter: huruf, angka, titik, garis bawah, atau tanda hubung.",
@@ -132,6 +159,7 @@ class DemoElection:
             raise WebRequestError("Konfirmasi kata sandi tidak cocok.", HTTPStatus.BAD_REQUEST)
 
         username = username.lower()
+        point = self._parse_public_key(public_key)
         salt = secrets.token_bytes(16)
         digest = _password_digest(password, salt)
         with self._lock:
@@ -143,14 +171,47 @@ class DemoElection:
             if username in self._credentials:
                 raise WebRequestError("Nama akun sudah digunakan.", HTTPStatus.CONFLICT)
 
-            voter = Voter(P256, username)
-            self.voters.append(voter)
-            self.voter_by_id[username] = voter
             self._credentials[username] = (salt, digest, "voter")
-            self.election.registry[username] = voter.pub
+            self.election.registry[username] = point
             token = secrets.token_urlsafe(32)
             self._sessions[token] = (username, time.monotonic() + SESSION_TTL_SECONDS)
             return token
+
+    def bind_key(self, session_token: str | None, public_key: Any) -> dict[str, Any]:
+        """Ikat kunci publik ECDSA ke akun pemilih: sekali saja, selama pemilihan dibuka."""
+        point = self._parse_public_key(public_key)
+        with self._lock:
+            voter_id = self._require_role(session_token, "voter")
+            if self.election.result is not None:
+                raise WebRequestError("Pemilihan sudah ditutup.", HTTPStatus.CONFLICT)
+            if voter_id in self.election.registry:
+                raise WebRequestError(
+                    "Akun ini sudah memiliki kunci publik terdaftar; kunci tidak bisa diganti.",
+                    HTTPStatus.CONFLICT,
+                )
+            self.election.registry[voter_id] = point
+            return self.state(session_token)
+
+    def params(self) -> dict[str, Any]:
+        """Parameter publik yang dibutuhkan browser untuk mengenkripsi dan memverifikasi."""
+        el = self.election
+        return {
+            "election_id": el.election_id,
+            "candidates": el.candidates,
+            "curve": {
+                "name": "P-256",
+                "p": format(P256.p, "064x"),
+                "a": format(P256.a, "064x"),
+                "b": format(P256.b, "064x"),
+                "g": pt_hex(P256, P256.G),
+                "n": format(P256.n, "064x"),
+            },
+            "pk": pt_hex(P256, el.PK),
+            "trustees": el.trustee_publics,
+            "server_pub": pt_hex(P256, el.server_pub),
+            "genesis": el.genesis,
+            "min_ballots": el.min_ballots,
+        }
 
     def logout(self, session_token: str | None) -> None:
         if session_token is not None:
@@ -188,11 +249,18 @@ class DemoElection:
                 if account is not None
                 else None
             )
+            voter_key = (
+                self.election.registry.get(current_user["id"])
+                if current_user is not None and current_user["role"] == "voter"
+                else None
+            )
             return {
                 "election_id": self.election.election_id,
                 "candidates": self.candidates,
                 "ballots_cast": len(self.election.board),
-                "eligible_voters": len(self.voters),
+                "min_ballots": self.election.min_ballots,
+                "eligible_voters": self.voter_count,
+                "registered_keys": len(self.election.registry),
                 "registration_open": result is None and not self.election.board,
                 "status": "closed" if result is not None else "open",
                 "current_user": current_user,
@@ -201,6 +269,8 @@ class DemoElection:
                     if current_user is not None and current_user["role"] == "voter"
                     else False
                 ),
+                "has_key": voter_key is not None,
+                "public_key": pt_hex(P256, voter_key) if voter_key is not None else None,
                 "receipts": [entry["hash"] for entry in self.election.board],
                 "results": (
                     [
@@ -213,28 +283,50 @@ class DemoElection:
                 "audit_ok": None if result is None else audit(self.election.export()).ok,
             }
 
-    def cast_vote(self, session_token: str | None, choice: Any) -> str:
+    def cast_vote(self, session_token: str | None, payload: Any) -> dict[str, Any]:
+        """Terima surat suara yang SUDAH dienkripsi dan ditandatangani di browser.
+
+        payload = {"ballot": {...}}. Pilihan polos ({"choice": ...}) ditolak dengan 400.
+        Kembalikan receipt bertanda tangan server (F5)."""
+        if not isinstance(payload, dict) or "choice" in payload or not isinstance(payload.get("ballot"), dict):
+            raise WebRequestError(
+                "Kirim surat suara terenkripsi (ballot) yang dibuat browser, bukan pilihan polos.",
+                HTTPStatus.BAD_REQUEST,
+            )
+        ballot = payload["ballot"]
         with self._lock:
             voter_id = self._require_role(session_token, "voter")
             if self.election.result is not None:
                 raise WebRequestError("Pemilihan sudah ditutup.", HTTPStatus.CONFLICT)
-            if isinstance(choice, bool) or not isinstance(choice, int):
-                raise WebRequestError("Pilih satu kandidat yang tersedia.", HTTPStatus.BAD_REQUEST)
-            if not 0 <= choice < len(self.candidates):
-                raise WebRequestError("Pilihan kandidat tidak valid.", HTTPStatus.BAD_REQUEST)
-
-            voter = self.voter_by_id[voter_id]
+            if ballot.get("voter_id") != voter_id:
+                raise WebRequestError(
+                    "Surat suara harus atas nama akun yang sedang masuk.",
+                    HTTPStatus.FORBIDDEN,
+                )
+            if voter_id not in self.election.registry:
+                raise WebRequestError(
+                    "Kunci publik akun ini belum terdaftar. Muat ulang halaman untuk mendaftarkannya.",
+                    HTTPStatus.CONFLICT,
+                )
+            if voter_id in self.election.voted:
+                raise WebRequestError("Akun ini sudah memberikan suara.", HTTPStatus.CONFLICT)
             try:
-                receipt = self.election.submit(voter.cast(self.election, choice))
+                return self.election.submit(ballot)
             except BallotRejected as exc:
-                raise WebRequestError(str(exc), HTTPStatus.CONFLICT) from exc
-            return receipt
+                raise WebRequestError(f"Surat suara ditolak: {exc}.", HTTPStatus.BAD_REQUEST) from exc
 
     def close(self, session_token: str | None) -> dict[str, Any]:
         with self._lock:
             self._require_role(session_token, "admin")
             if self.election.result is None:
-                self.election.finish(self.trustees)
+                try:
+                    self.election.finish(self.trustees)
+                except TallyRefused as exc:
+                    raise WebRequestError(
+                        f"Tally belum bisa dijalankan: baru {len(self.election.board)} suara, "
+                        f"minimal {self.election.min_ballots} suara agar pilihan individu tidak terbuka.",
+                        HTTPStatus.CONFLICT,
+                    ) from exc
             report = audit(self.election.export())
             if not report.ok:
                 raise RuntimeError("Audit internal gagal setelah tally.")
@@ -248,6 +340,16 @@ class DemoElection:
                     HTTPStatus.CONFLICT,
                 )
             return self.election.export()
+
+
+STATIC_FILES = {
+    "/": ("index.html", "text/html; charset=utf-8"),
+    "/app.css": ("app.css", "text/css; charset=utf-8"),
+    "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+    "/ecc.js": ("ecc.js", "text/javascript; charset=utf-8"),
+    "/evoting.js": ("evoting.js", "text/javascript; charset=utf-8"),
+    "/simulation.js": ("simulation.js", "text/javascript; charset=utf-8"),
+}
 
 
 def create_handler(demo: DemoElection):
@@ -313,14 +415,13 @@ def create_handler(demo: DemoElection):
 
         def do_GET(self) -> None:
             path = urlsplit(self.path).path
-            if path == "/":
-                self._send_file(WEB_ROOT / "index.html", "text/html; charset=utf-8")
-            elif path == "/app.css":
-                self._send_file(WEB_ROOT / "app.css", "text/css; charset=utf-8")
-            elif path == "/app.js":
-                self._send_file(WEB_ROOT / "app.js", "text/javascript; charset=utf-8")
+            if path in STATIC_FILES:
+                name, content_type = STATIC_FILES[path]
+                self._send_file(WEB_ROOT / name, content_type)
             elif path == "/api/state":
                 self._send_json(demo.state(self._session_token()))
+            elif path == "/api/params":
+                self._send_json(demo.params())
             elif path == "/api/board":
                 try:
                     self._send_json(demo.board())
@@ -350,6 +451,7 @@ def create_handler(demo: DemoElection):
                         payload.get("username"),
                         payload.get("password"),
                         payload.get("confirmation"),
+                        payload.get("public_key"),
                     )
                     self._send_json(
                         {"state": demo.state(token)},
@@ -372,8 +474,10 @@ def create_handler(demo: DemoElection):
                             )
                         },
                     )
+                elif path == "/api/voter-key":
+                    self._send_json(demo.bind_key(session_token, payload.get("public_key")))
                 elif path == "/api/vote":
-                    receipt = demo.cast_vote(session_token, payload.get("choice"))
+                    receipt = demo.cast_vote(session_token, payload)
                     self._send_json(
                         {"receipt": receipt, "state": demo.state(session_token)},
                         HTTPStatus.CREATED,

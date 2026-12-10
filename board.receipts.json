@@ -1,0 +1,38 @@
+[
+ {
+  "election_id": "FP-KRIPTO-2026",
+  "size": 1,
+  "hash": "416b4537766c4b37f5842ec1420042ff8f9bfd74bd12c8d793cadde99cf7c433",
+  "sig": {
+   "r": "3b57c7677e0312ff4d6bef821365132a45ba19eb184306ad6dd2950590c4f34d",
+   "s": "40969fa4967af709f698fb8ef4ee3a4b4380d63ae75ea9511a50dc3d5c6cc611"
+  }
+ },
+ {
+  "election_id": "FP-KRIPTO-2026",
+  "size": 2,
+  "hash": "cf3da6924052bfb036b54f2078f1181146f40b287f34a28dd847e941d13f4fa5",
+  "sig": {
+   "r": "d2fc8781d475f3963717edbd82ed00e794767ada8044e020d030620aa28e27d1",
+   "s": "561e34289c6ac8b1b23a437909abea27a11aea75227562401d725c7857e8fe5f"
+  }
+ },
+ {
+  "election_id": "FP-KRIPTO-2026",
+  "size": 3,
+  "hash": "286f4344fe61126365f7436f3b7b2220cb9f2eee9167ad52e4ce80d8656a0c45",
+  "sig": {
+   "r": "65eb2ff1429fcd26537685efd01580e27151a2a3df6f89b8997f88b0042aaec2",
+   "s": "b733211d08b53cb97f1590bcdc7ddb9a1ce63063afa0baa93d589d10fa4d59e1"
+  }
+ },
+ {
+  "election_id": "FP-KRIPTO-2026",
+  "size": 4,
+  "hash": "4c86e71cfb511009bb132b7ea140589495ae69c71c9ead7ff6e048438a06182f",
+  "sig": {
+   "r": "ee492a182d5f4725d7bebd65f9207362fcc8ebeb0350a4bf1b525d4e8e0e6d63",
+   "s": "29f9bd8809fbb6ee4c21b311282039b4b6bce0a5b323cd22a98d86ea853c5e8b"
+  }
+ }
+]

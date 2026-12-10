@@ -234,6 +234,7 @@ button { cursor: pointer; }
 .button-outline { width: 100%; min-height: 38px; border-color: #c8cec2; background: transparent; color: var(--green); }
 .button-outline:hover:not(:disabled) { border-color: var(--green); background: #e5e9dd; }
 .admin-hint { display: block; margin-top: 10px; color: #969d90; font-size: 7px; letter-spacing: .85px; }
+.admin-card p.admin-threshold { margin: 12px 0 0; color: #5c665d; }
 .admin-welcome { min-height: 165px; padding: 26px 28px; border: 1px solid var(--line); background: var(--white); }
 .admin-welcome h2 { margin: 9px 0 8px; font-family: var(--serif); font-size: 27px; font-weight: 400; }
 .admin-welcome p { max-width: 440px; margin: 0; color: var(--muted); font-size: 11px; line-height: 1.65; }
@@ -387,3 +388,24 @@ body { font-size: 16px; }
   .logout-button { font-size: 11px; }
   .hero-description { font-size: 14px; }
 }
+
+/* F1: status kunci pemilih dan audit di browser */
+.key-status { margin: 12px 0 0; color: #5c665d; font-size: 10px; line-height: 1.55; }
+.key-status.is-error, .browser-audit-result.is-error { color: #a33b2b; }
+.browser-audit-result { margin: 12px 0 0; color: #3f5a44; font-size: 11px; line-height: 1.55; overflow-wrap: anywhere; }
+.results-footer { flex-wrap: wrap; gap: 10px 18px; }
+
+/* F8: Benaloh challenge */
+.benaloh-panel { margin-top: 16px; padding: 16px 18px; border: 1px solid #c8cec2; background: #f6f7f1; }
+.benaloh-fingerprint { margin: 10px 0 6px; font-size: 12px; }
+.benaloh-fingerprint code { padding: 2px 6px; background: var(--white); border: 1px solid #e0e3da; font-size: 12px; letter-spacing: .5px; }
+.benaloh-help { margin: 0 0 14px; color: #5c665d; font-size: 11px; line-height: 1.6; }
+.benaloh-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.benaloh-actions .button { width: auto; min-height: 38px; padding: 0 16px; }
+.benaloh-result { margin-top: 12px; padding: 10px 12px; border-left: 3px solid #6c8a6e; background: var(--white); color: #3f5a44; font-size: 11px; line-height: 1.6; }
+.benaloh-result p { margin: 0 0 6px; }
+.benaloh-result.is-error { border-left-color: #a33b2b; color: #a33b2b; }
+
+/* F7: tombol reset simulasi GitHub Pages */
+.notice-reset { margin-left: auto; white-space: nowrap; }
+

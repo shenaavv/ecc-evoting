@@ -15,8 +15,9 @@ from ecc import P256, toy_curve_11, toy_curve_5, koblitz_curve_751
 from ecc import dlog, ecdh, ecdsa
 from ecc.elgamal import (ECElGamal, ALPHABET_36, encrypt_symbols, decrypt_symbols, koblitz_encode,
                          koblitz_decode, text_to_symbols, symbols_to_text)
-from evoting.audit import audit_file
-from evoting.election import BallotRejected, Election, Trustee, Voter, build_ballot
+from evoting.audit import audit, audit_file, load_receipts
+from evoting.election import entry_hash, sign_head
+from evoting.election import BallotRejected, Election, Trustee, Voter, sign_ballot
 
 
 def section(title: str):
@@ -143,24 +144,36 @@ def _bar(n, total, width=30):
 
 
 def demo_vote(n_voters=6, candidates=("Andi", "Budi", "Citra"), interactive=False,
-              out="board.json", attacks=True, n_trustees=3):
+              out="board.json", attacks=True, n_trustees=3, min_ballots=None, trustee_publics=None):
+    """trustee_publics: kunci publik trustee eksternal (trustee.py keygen). Bila diberikan, tally TIDAK
+    dijalankan di sini; papan disimpan tanpa hasil untuk didekripsi tiap trustee secara terpisah."""
     candidates = list(candidates)
     c = P256
     eid = "FP-KRIPTO-2026"
     section("DEMO 4: E-voting terenkripsi (EC-ElGamal + ECDSA + bukti zero-knowledge)")
     print("1) SETUP: kunci pemilihan dipecah ke trustee; PK = PK_1 + ... + PK_t")
-    trustees = [Trustee(c, eid, f"trustee-{i + 1}") for i in range(n_trustees)]
+    if trustee_publics:
+        trustees = None
+        publics = list(trustee_publics)
+        n_trustees = len(publics)
+    else:
+        trustees = [Trustee(c, eid, f"trustee-{i + 1}") for i in range(n_trustees)]
+        publics = [t.public() for t in trustees]
     voters = [Voter(c, f"pemilih-{i + 1:02d}") for i in range(n_voters)]
     extra = Voter(c, "pemilih-extra")            # terdaftar, dipakai untuk uji serangan
     registry = {v.id: v.pub for v in voters + [extra]}
-    election = Election(c, eid, candidates, [t.public() for t in trustees], registry)
-    print(f"   {n_trustees} trustee, bukti kepemilikan kunci (Schnorr) terverifikasi.")
+    kw = {} if min_ballots is None else {"min_ballots": min_ballots}
+    election = Election(c, eid, candidates, publics, registry, **kw)
+    print(f"   {n_trustees} trustee{' eksternal' if trustees is None else ''}, "
+          "bukti kepemilikan kunci (Schnorr) terverifikasi.")
     print(f"   Kunci publik pemilihan PK = {short(c.encode_point(election.PK).hex(), 24)}")
     print(f"   {n_voters} pemilih terdaftar (+1 akun 'pemilih-extra' khusus uji kecurangan); tiap pemilih punya kunci ECDSA.")
     print(f"   Kandidat: {', '.join(candidates)}")
+    print(f"   Tally hanya boleh dijalankan bila ada minimal {election.min_ballots} surat suara.")
 
     print("\n2) VOTING: tiap pemilih mengenkripsi vektor one-hot, melampirkan bukti ZK + tanda tangan ECDSA")
     truth = [0] * len(candidates)
+    receipts = []                                 # tiap pemilih menyimpan receipt bertanda tangan server
     rng = random.Random(2026)
     for v in voters:
         if interactive:
@@ -178,7 +191,8 @@ def demo_vote(n_voters=6, candidates=("Andi", "Budi", "Citra"), interactive=Fals
         receipt = election.submit(ballot)
         t2 = time.perf_counter()
         truth[choice] += 1
-        print(f"   [OK] {v.id}: surat suara terenkripsi diterima (receipt {short(receipt, 12)}) "
+        receipts.append(receipt)
+        print(f"   [OK] {v.id}: surat suara terenkripsi diterima (receipt #{receipt['size']} {short(receipt['hash'], 12)}) "
               f"buat {t1 - t0:.2f}s, verifikasi server {t2 - t1:.2f}s")
     one = election.board[0]["ballot"]["cts"][0]
     print(f"   Isi ballot di papan (contoh, kandidat 1): C1={short(one['c1'], 20)} C2={short(one['c2'], 20)} -> tidak terbaca")
@@ -202,7 +216,29 @@ def demo_vote(n_voters=6, candidates=("Andi", "Budi", "Citra"), interactive=Fals
                 extra.cast(election, votes=[5] + [0] * (len(candidates) - 1)))
         attempt("memilih 2 kandidat sekaligus ([1,1,0])",
                 extra.cast(election, votes=[1, 1] + [0] * (len(candidates) - 2)))
+        victim = election.board[0]["ballot"]
+        copied = {k: v for k, v in json.loads(json.dumps(victim)).items() if k != "sig"}
+        copied["voter_id"] = extra.id
+        attempt(f"penyalinan surat suara {victim['voter_id']} oleh {extra.id} (ditandatangani ulang)",
+                sign_ballot(c, extra.d, copied))
         print("   (Tanpa bukti zero-knowledge, ElGamal homomorfik akan menerima suara '5' tanpa sadar.)")
+        print("   (Bukti ZK mengikat voter_id di hash Fiat-Shamir, jadi salinan ballot tidak sah untuk pemilih lain;"
+              " server juga menolak C1 yang sudah ada di papan.)")
+
+    if trustees is None:
+        data = election.export()
+        with open(out, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=1)
+        rpath = receipts_path(out)
+        with open(rpath, "w", encoding="utf-8") as f:
+            json.dump(receipts, f, indent=1)
+        print(f"\n4) Papan TANPA hasil disimpan ke '{out}' (receipt: '{rpath}'). Trustee eksternal melanjutkan:")
+        for t in publics:
+            print(f"   python3 trustee.py decrypt --key {t['id']}.key.json --board {out}")
+        print(f"   python3 trustee.py combine --board {out} --partials "
+              + " ".join(f"{t['id']}.partial.json" for t in publics))
+        print(f"   python3 main.py audit {out} --receipts {rpath}")
+        return out
 
     print("\n4) TALLY: ciphertext dijumlahkan TERENKRIPSI; hanya total yang didekripsi bersama oleh semua trustee")
     t0 = time.perf_counter()
@@ -214,25 +250,87 @@ def demo_vote(n_voters=6, candidates=("Andi", "Budi", "Citra"), interactive=Fals
         print(f"   {name:<10} {cnt:3d}  {_bar(cnt, total)}")
     print(f"   Hasil dekripsi == hitungan sebenarnya (ground truth demo)? {'YA [OK]' if counts == truth else 'TIDAK [GAGAL]'}")
 
+    data = election.export()
     with open(out, "w", encoding="utf-8") as f:
-        json.dump(election.export(), f, indent=1)
-    print(f"\n5) PUBLIKASI: papan pengumuman disimpan ke '{out}'. Audit: python main.py audit {out}")
+        json.dump(data, f, indent=1)
+    rpath = receipts_path(out)
+    with open(rpath, "w", encoding="utf-8") as f:
+        json.dump(receipts, f, indent=1)
+    print(f"\n5) PUBLIKASI: papan pengumuman disimpan ke '{out}', receipt pemilih ke '{rpath}'.")
+    print(f"   Audit: python main.py audit {out} --receipts {rpath}")
+
+    if attacks and len(data["board"]) >= 2:
+        print("\n6) SERVER CURANG: menghapus satu suara lalu membangun ulang rantai hash dari genesis")
+        bad = json.loads(json.dumps(data))
+        victim = bad["board"].pop(1)
+        prev = bad["genesis"]
+        for e in bad["board"]:
+            e["prev"], e["hash"] = prev, entry_hash(prev, e["ballot"])
+            prev = e["hash"]
+        print(f"   Suara {victim['ballot']['voter_id']} dihapus; rantai baru konsisten secara internal.")
+        rep = audit(bad)
+        why = [label for ok, label in rep.checks if not ok][:1]
+        print(f"   Audit tanpa receipt   : {'lolos' if rep.ok else 'GAGAL'} -> {why[0] if why else '-'}")
+        bad["head"] = sign_head(c, election.server_d, eid, len(bad["board"]), prev)   # server menandatangani ulang
+        rep = audit(bad)
+        chain = all(ok for ok, label in rep.checks if "rantai" in label or "kepala" in label)
+        print(f"   Server menandatangani ulang kepala rantai -> cek rantai & kepala: {'lolos' if chain else 'GAGAL'}"
+              " (tally pun bisa dihitung ulang bila trustee ikut curang)")
+        rep = audit(bad, receipts)
+        why = [label for ok, label in rep.checks if not ok and label.startswith("receipt")]
+        print(f"   Audit dengan receipt pemilih: {'lolos' if rep.ok else 'GAGAL'} -> {why[0] if why else '-'}")
+        print("   Receipt bertanda tangan server adalah bukti yang bisa ditunjukkan pemilih ke pihak ketiga.")
     return out
 
 
-def demo_audit(path="board.json"):
+def receipts_path(board_path: str) -> str:
+    stem = board_path[:-5] if board_path.endswith(".json") else board_path
+    return stem + ".receipts.json"
+
+
+def demo_audit(path="board.json", receipts_file=None):
     section(f"DEMO 5: Audit publik terhadap '{path}' (tanpa kunci rahasia)")
     if not os.path.exists(path):
         print(f"Berkas '{path}' tidak ditemukan. Jalankan dulu: python main.py vote")
         return False
+    receipts = load_receipts(receipts_file) if receipts_file else []
     t0 = time.perf_counter()
-    rep = audit_file(path)
+    rep = audit_file(path, receipts)
     for ok, label in rep.checks:
         print(f"  [{'OK' if ok else 'GAGAL'}] {label}")
     print(f"\nHasil audit: {'SEMUA VALID' if rep.ok else 'ADA MASALAH -- PEMILIHAN TIDAK DAPAT DIPERCAYA'} ({time.perf_counter() - t0:.2f}s)")
     if rep.ok and rep.counts is not None:
         print("Hasil yang diverifikasi: " + ", ".join(f"{n}={c}" for n, c in zip(rep.candidates, rep.counts)))
     return rep.ok
+
+
+def demo_benaloh(path, official_path=None):
+    """Pemeriksa independen Benaloh challenge (F8)."""
+    from ecc.curves import P256 as c
+    from evoting import benaloh
+    from evoting.election import pt_from_hex
+    section(f"Benaloh challenge: memeriksa pembukaan '{path}'")
+    with open(path, "r", encoding="utf-8") as f:
+        opening = json.load(f)
+    if official_path:
+        with open(official_path, "r", encoding="utf-8") as f:
+            official = json.load(f)
+        PK = benaloh.official_pk(c, official)
+        print(f"PK resmi dihitung dari {len(official['trustees'])} kunci trustee di '{official_path}'.")
+    else:
+        PK = pt_from_hex(c, opening["pk"])
+        print("PERINGATAN: PK diambil dari data pembukaan itu sendiri. Bandingkan dengan board.json/params resmi "
+              "(--board) agar perangkat curang tidak bisa memakai PK palsu.")
+    ok, choice, why = benaloh.verify_opening(c, PK, opening)
+    print(f"Pemilih     : {opening.get('voter_id')}  pemilihan {opening.get('election_id')}")
+    print(f"Sidik jari  : {benaloh.fingerprint(opening['ballot'])}  (cocokkan dengan yang ditampilkan browser)")
+    if ok:
+        cands = official.get("candidates") if official_path else None
+        label = cands[choice] if cands else f"kandidat #{choice + 1}"
+        print(f"[OK] {why}: surat suara berisi pilihan {label}.")
+    else:
+        print(f"[GAGAL] {why}. Perangkat TIDAK mengenkripsi pilihan yang diklaim.")
+    return ok
 
 
 # ----------------------------------------------------------------------------- serangan

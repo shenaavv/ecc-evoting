@@ -29,7 +29,7 @@ def shared_secret(curve, d: int, peer_pub) -> bytes:
     """Koordinat-x dari d * peer_pub. Kunci publik lawan WAJIB divalidasi dulu."""
     if not curve.is_valid_public(peer_pub):
         raise ValueError("kunci publik lawan tidak valid (bukan titik pada kurva)")
-    S = curve.mul(d, peer_pub)
+    S = curve.mul_ladder(d, peer_pub)          # kunci privat jangka panjang: ladder (F11)
     if S is None:
         raise ValueError("rahasia bersama = titik infinity")
     return i2b(S[0], curve.nbytes)

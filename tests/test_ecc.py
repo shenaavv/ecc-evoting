@@ -40,6 +40,13 @@ class TestCurveArithmetic(unittest.TestCase):
         self.assertEqual(c.add(A, None), A)                          # elemen netral
         self.assertEqual(c.mul_add(a, c.G, b, A), c.add(A, c.mul(b, A)))
 
+    def test_montgomery_ladder_matches_double_and_add(self):
+        c = P256
+        for k in [0, 1, 2, 3, c.n - 1, c.n, c.n + 5, -7] + [c.random_scalar() for _ in range(5)]:
+            self.assertEqual(c.mul_ladder(k, c.G), c.mul(k, c.G), k)
+        t = toy_curve_11()
+        self.assertEqual([t.mul_ladder(k, (2, 4)) for k in range(1, 14)], [t.mul(k, (2, 4)) for k in range(1, 14)])
+
     def test_slide_table_kP_mod11(self):
         c = toy_curve_11()
         self.assertEqual(c.n, 13)
@@ -222,9 +229,15 @@ class TestZKP(unittest.TestCase):
         x = c.random_scalar()
         g2 = c.mul(c.random_scalar(), c.G)
         h1, h2 = c.mul(x, c.G), c.mul(x, g2)
-        p = zkp.cp_prove(c, c.G, h1, g2, h2, x, "t")
-        self.assertTrue(zkp.cp_verify(c, c.G, h1, g2, h2, p, "t"))
-        self.assertFalse(zkp.cp_verify(c, c.G, h1, g2, c.add(h2, c.G), p, "t"))
+        p = zkp.cp_prove(c, c.G, h1, g2, h2, x, "sum", ("e", "v"))
+        self.assertTrue(zkp.cp_verify(c, c.G, h1, g2, h2, p, "sum", ("e", "v")))
+        self.assertFalse(zkp.cp_verify(c, c.G, h1, g2, c.add(h2, c.G), p, "sum", ("e", "v")))
+        # domain separation: bukti "sum" tidak sah sebagai bukti "pdec", dan konteks harus sama persis
+        self.assertFalse(zkp.cp_verify(c, c.G, h1, g2, h2, p, "pdec", ("e", "v")))
+        self.assertFalse(zkp.cp_verify(c, c.G, h1, g2, h2, p, "sum", ("e", "v2")))
+        self.assertFalse(zkp.cp_verify(c, c.G, h1, g2, h2, p, "sum", ("e|v",)))
+        with self.assertRaises(ValueError):
+            zkp.cp_prove(c, c.G, h1, g2, h2, x, "cp", "t")             # tag tak dikenal
 
     def test_bit_proof_accepts_0_and_1(self):
         for m in (0, 1):

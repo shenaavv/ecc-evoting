@@ -9,9 +9,12 @@ Mengikuti slide "ECC Bagian 2" (Rinaldi Munir):
                xr = m^2 - 2xp     ; yr = m(xp - xr) - yp               (slide 29)
   P + (-P)=O : O = titik di infinity, di kode ini dilambangkan None     (slide 12)
   kP         : perkalian titik = double-and-add                         (slide 19)
+               atau Montgomery ladder (mul_ladder) untuk skalar rahasia
 
-Catatan: implementasi ini untuk BELAJAR. Tidak constant-time, sehingga tidak
-aman terhadap serangan side-channel untuk dipakai di produksi.
+Catatan: implementasi ini untuk BELAJAR. double-and-add membocorkan jumlah bit 1
+skalar lewat waktu. Nonce ECDSA, ECDH, dan dekripsi
+parsial trustee memakai mul_ladder, yang menghapus korelasi itu, tetapi aritmetika
+bigint Python tetap bukan constant-time; produksi memakai library yang teruji.
 """
 from __future__ import annotations
 
@@ -127,6 +130,30 @@ class Curve:
             if bit == "1":
                 R = self.add(R, P)
         return R
+
+    def mul_ladder(self, k: int, P: Point) -> Point:
+        """kP dengan Montgomery ladder (F11): setiap bit SELALU satu add + satu double.
+
+        Double-and-add (mul) melakukan add hanya untuk bit 1, sehingga waktunya naik seiring
+        Hamming weight k dan membocorkan informasi kunci.
+        Ladder menyamakan urutan operasi dan memakai jumlah iterasi tetap (panjang bit n),
+        dengan invarian R1 - R0 = P. Catatan: di Python ini tetap bukan constant-time sejati
+        (bigint dan cabang `if` bergantung pada bit), dan bit 0 di depan masih lebih cepat
+        karena R0 = O, sehingga panjang bit k ikut bocor (inilah celah serangan Minerva).
+        Library produksi menutupnya dengan menambahkan n atau 2n ke k dan memakai tukar
+        bersyarat (conditional swap) tanpa cabang.
+        """
+        if P is None:
+            return None
+        if k < 0:
+            k, P = -k, self.neg(P)
+        R0, R1 = None, P
+        for i in range(max(self.n.bit_length(), k.bit_length()) - 1, -1, -1):
+            if (k >> i) & 1:
+                R0, R1 = self.add(R0, R1), self.double(R1)
+            else:
+                R0, R1 = self.double(R0), self.add(R0, R1)
+        return R0
 
     def mul_add(self, k1: int, P1: Point, k2: int, P2: Point) -> Point:
         """k1*P1 + k2*P2 sekaligus (trik Shamir) -- lebih cepat dari dua mul()."""

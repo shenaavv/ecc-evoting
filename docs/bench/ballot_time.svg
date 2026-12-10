@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="viz" viewBox="0 0 760 420" width="760" height="420" font-family='system-ui, -apple-system, "Segoe UI", sans-serif' role="img">
+<rect class="bg" x="0" y="0" width="760" height="420" fill="#ffffff"/>
+<text class="ink1" x="16.0" y="28.0" font-size="16" fill="#191919" text-anchor="start" font-weight="600">Waktu membuat dan memverifikasi satu surat suara</text>
+<text class="ink2" x="16.0" y="48.0" font-size="12" fill="#666666" text-anchor="start">Median dan rentang min-maks dari 30 ulangan; implementasi Python from-scratch, P-256</text>
+<text class="ink2" x="16.0" y="410.0" font-size="11" fill="#666666" text-anchor="start">Mesin: Intel(R) Core(TM) Ultra 7 155H (22 thread, RAM 7.5 GB), CPython 3.12.3</text>
+<circle class="f0" cx="21.0" cy="66.0" r="5" fill="#257de0"/>
+<text class="ink2" x="31.0" y="70.0" font-size="12" fill="#666666" text-anchor="start">buat (enkripsi + bukti ZK + tanda tangan)</text>
+<circle class="f1" cx="353.2" cy="66.0" r="5" fill="#f47230"/>
+<text class="ink2" x="363.2" y="70.0" font-size="12" fill="#666666" text-anchor="start">verifikasi (server / auditor)</text>
+<line class="grid" x1="64.0" y1="342.0" x2="590.0" y2="342.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="56.0" y="346.0" font-size="11" fill="#666666" text-anchor="end">0</text>
+<line class="grid" x1="64.0" y1="264.0" x2="590.0" y2="264.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="56.0" y="268.0" font-size="11" fill="#666666" text-anchor="end">200</text>
+<line class="grid" x1="64.0" y1="186.0" x2="590.0" y2="186.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="56.0" y="190.0" font-size="11" fill="#666666" text-anchor="end">400</text>
+<line class="grid" x1="64.0" y1="108.0" x2="590.0" y2="108.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="56.0" y="112.0" font-size="11" fill="#666666" text-anchor="end">600</text>
+<text class="ink2" x="56.0" y="94.0" font-size="11" fill="#666666" text-anchor="start">waktu (ms)</text>
+<line class="axis" x1="64.0" y1="342.0" x2="590.0" y2="342.0" stroke="#c2c2c2" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="83.5" y="360.0" font-size="11" fill="#666666" text-anchor="middle">2</text>
+<text class="ink2" x="164.7" y="360.0" font-size="11" fill="#666666" text-anchor="middle">3</text>
+<text class="ink2" x="327.0" y="360.0" font-size="11" fill="#666666" text-anchor="middle">5</text>
+<text class="ink2" x="570.5" y="360.0" font-size="11" fill="#666666" text-anchor="middle">8</text>
+<text class="ink2" x="327.0" y="382.0" font-size="12" fill="#666666" text-anchor="middle">jumlah kandidat</text>
+<line class="k0" x1="83.5" y1="290.1" x2="83.5" y2="261.0" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k0" x1="79.5" y1="290.1" x2="87.5" y2="290.1" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k0" x1="79.5" y1="261.0" x2="87.5" y2="261.0" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k0" x1="164.7" y1="271.5" x2="164.7" y2="260.9" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k0" x1="160.7" y1="271.5" x2="168.7" y2="271.5" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k0" x1="160.7" y1="260.9" x2="168.7" y2="260.9" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k0" x1="327.0" y1="219.5" x2="327.0" y2="201.7" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k0" x1="323.0" y1="219.5" x2="331.0" y2="219.5" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k0" x1="323.0" y1="201.7" x2="331.0" y2="201.7" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k0" x1="570.5" y1="161.2" x2="570.5" y2="116.0" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k0" x1="566.5" y1="161.2" x2="574.5" y2="161.2" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k0" x1="566.5" y1="116.0" x2="574.5" y2="116.0" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<polyline class="k0" points="83.5,284.7 164.7,266.5 327.0,212.4 570.5,153.4" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<g><title>buat (enkripsi + bukti ZK + tanda tangan) - 2: median 147 ms (rentang 133 ms - 208 ms)</title><circle cx="83.5" cy="284.7" r="12" fill="transparent"/><circle class="f0 ring" cx="83.5" cy="284.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<g><title>buat (enkripsi + bukti ZK + tanda tangan) - 3: median 193 ms (rentang 181 ms - 208 ms)</title><circle cx="164.7" cy="266.5" r="12" fill="transparent"/><circle class="f0 ring" cx="164.7" cy="266.5" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<g><title>buat (enkripsi + bukti ZK + tanda tangan) - 5: median 332 ms (rentang 314 ms - 360 ms)</title><circle cx="327.0" cy="212.4" r="12" fill="transparent"/><circle class="f0 ring" cx="327.0" cy="212.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<g><title>buat (enkripsi + bukti ZK + tanda tangan) - 8: median 484 ms (rentang 463 ms - 580 ms)</title><circle cx="570.5" cy="153.4" r="12" fill="transparent"/><circle class="f0 ring" cx="570.5" cy="153.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<line class="k1" x1="83.5" y1="299.9" x2="83.5" y2="289.1" stroke="#f47230" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k1" x1="79.5" y1="299.9" x2="87.5" y2="299.9" stroke="#f47230" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k1" x1="79.5" y1="289.1" x2="87.5" y2="289.1" stroke="#f47230" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k1" x1="164.7" y1="283.0" x2="164.7" y2="273.1" stroke="#f47230" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k1" x1="160.7" y1="283.0" x2="168.7" y2="283.0" stroke="#f47230" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k1" x1="160.7" y1="273.1" x2="168.7" y2="273.1" stroke="#f47230" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k1" x1="327.0" y1="249.6" x2="327.0" y2="239.1" stroke="#f47230" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k1" x1="323.0" y1="249.6" x2="331.0" y2="249.6" stroke="#f47230" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k1" x1="323.0" y1="239.1" x2="331.0" y2="239.1" stroke="#f47230" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k1" x1="570.5" y1="200.6" x2="570.5" y2="182.2" stroke="#f47230" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k1" x1="566.5" y1="200.6" x2="574.5" y2="200.6" stroke="#f47230" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k1" x1="566.5" y1="182.2" x2="574.5" y2="182.2" stroke="#f47230" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<polyline class="k1" points="83.5,297.9 164.7,280.3 327.0,245.5 570.5,192.2" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<g><title>verifikasi (server / auditor) - 2: median 113 ms (rentang 108 ms - 136 ms)</title><circle cx="83.5" cy="297.9" r="12" fill="transparent"/><circle class="f1 ring" cx="83.5" cy="297.9" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/></g>
+<g><title>verifikasi (server / auditor) - 3: median 158 ms (rentang 151 ms - 177 ms)</title><circle cx="164.7" cy="280.3" r="12" fill="transparent"/><circle class="f1 ring" cx="164.7" cy="280.3" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/></g>
+<g><title>verifikasi (server / auditor) - 5: median 247 ms (rentang 237 ms - 264 ms)</title><circle cx="327.0" cy="245.5" r="12" fill="transparent"/><circle class="f1 ring" cx="327.0" cy="245.5" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/></g>
+<g><title>verifikasi (server / auditor) - 8: median 384 ms (rentang 362 ms - 410 ms)</title><circle cx="570.5" cy="192.2" r="12" fill="transparent"/><circle class="f1 ring" cx="570.5" cy="192.2" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/></g>
+<text class="ink1" x="586.5" y="157.4" font-size="12" fill="#191919" text-anchor="start">buat 484 ms</text>
+<text class="ink1" x="586.5" y="196.2" font-size="12" fill="#191919" text-anchor="start">verifikasi 384 ms</text>
+</svg>

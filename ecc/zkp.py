@@ -10,12 +10,36 @@ Dipakai e-voting supaya server/auditor bisa memastikan suara sah TANPA melihat i
   bit_*      : bukti OR (disjunctive Chaum-Pedersen) bahwa ciphertext ElGamal
                (C1,C2) = (rG, mG + rPK) berisi m = 0 ATAU m = 1.
 
-Semua tantangan c = H(konteks, pernyataan, komitmen) mod n (Fiat-Shamir), dengan
-'ctx' (id pemilihan | id pemilih) mengikat bukti pada satu surat suara (anti replay).
+Semua tantangan (Fiat-Shamir) berbentuk
+    c = H(tag || ctx_1 || ... || ctx_k || pernyataan || komitmen) mod n
+  tag  : jenis bukti -- "schnorr", "bit", "sum", "pdec" (domain separation: bukti satu
+         jenis tidak bisa dipakai ulang sebagai bukti jenis lain)
+  ctx  : tuple konteks, mis. (id_pemilihan, id_pemilih). Bukti yang disalin ke surat
+         suara pemilih lain gagal diverifikasi karena id_pemilihnya berbeda (anti
+         ballot copying, lihat Cortier & Smyth 2011; Bernhard dkk. 2012).
+Tiap item di-hash dengan prefiks tipe + panjang (ecc.util._ser), jadi tidak ada dua
+tuple berbeda yang menghasilkan masukan hash yang sama.
 """
 from __future__ import annotations
 
+from typing import Sequence, Union
+
 from .util import hash_to_scalar
+
+Ctx = Union[str, Sequence[Union[str, int]]]
+TAGS = ("schnorr", "bit", "sum", "pdec")
+
+
+def challenge(curve, tag: str, ctx: Ctx, *elements) -> int:
+    """c = H(tag, ctx..., elemen...) mod n. ctx berupa string tunggal atau tuple str/int."""
+    if tag not in TAGS:
+        raise ValueError(f"tag bukti tidak dikenal: {tag}")
+    if isinstance(ctx, (str, int)):
+        ctx = (ctx,)
+    for item in ctx:
+        if isinstance(item, bool) or not isinstance(item, (str, int)):
+            raise TypeError("item konteks harus str atau int")
+    return hash_to_scalar(curve, tag, *ctx, *elements)
 
 
 def _in_range(curve, *vals) -> bool:
@@ -23,15 +47,15 @@ def _in_range(curve, *vals) -> bool:
 
 
 # ---------------------------------------------------------------- Schnorr
-def schnorr_prove(curve, x: int, X, ctx: str):
+def schnorr_prove(curve, x: int, X, ctx: Ctx):
     n, G = curve.n, curve.G
     w = curve.random_scalar()
     A = curve.mul(w, G)
-    c = hash_to_scalar(curve, "schnorr", ctx, X, A)
+    c = challenge(curve, "schnorr", ctx, X, A)
     return c, (w + c * x) % n
 
 
-def schnorr_verify(curve, X, proof, ctx: str) -> bool:
+def schnorr_verify(curve, X, proof, ctx: Ctx) -> bool:
     try:
         c, z = proof
     except (TypeError, ValueError):
@@ -39,20 +63,24 @@ def schnorr_verify(curve, X, proof, ctx: str) -> bool:
     if not _in_range(curve, c, z) or not curve.is_valid_public(X):
         return False
     A = curve.mul_add(z, curve.G, -c, X)            # zG - cX
-    return c == hash_to_scalar(curve, "schnorr", ctx, X, A)
+    return c == challenge(curve, "schnorr", ctx, X, A)
 
 
 # --------------------------------------------------------- Chaum-Pedersen
-def cp_prove(curve, g1, h1, g2, h2, x: int, ctx: str):
-    """Bukti bahwa h1 = x g1 dan h2 = x g2 untuk x yang sama."""
+def cp_prove(curve, g1, h1, g2, h2, x: int, tag: str, ctx: Ctx):
+    """Bukti bahwa h1 = x g1 dan h2 = x g2 untuk x yang sama.
+
+    tag "sum"  : surat suara berisi tepat 1 suara  (g1, h1, g2, h2) = (G, ΣC1, PK, ΣC2 - G)
+    tag "pdec" : dekripsi parsial trustee benar   (g1, h1, g2, h2) = (G, PK_i, T1, D_i)
+    """
     n = curve.n
     w = curve.random_scalar()
     A1, A2 = curve.mul(w, g1), curve.mul(w, g2)
-    c = hash_to_scalar(curve, "cp", ctx, g1, h1, g2, h2, A1, A2)
+    c = challenge(curve, tag, ctx, g1, h1, g2, h2, A1, A2)
     return c, (w + c * x) % n
 
 
-def cp_verify(curve, g1, h1, g2, h2, proof, ctx: str) -> bool:
+def cp_verify(curve, g1, h1, g2, h2, proof, tag: str, ctx: Ctx) -> bool:
     try:
         c, z = proof
     except (TypeError, ValueError):
@@ -61,7 +89,7 @@ def cp_verify(curve, g1, h1, g2, h2, proof, ctx: str) -> bool:
         return False
     A1 = curve.mul_add(z, g1, -c, h1)
     A2 = curve.mul_add(z, g2, -c, h2)
-    return c == hash_to_scalar(curve, "cp", ctx, g1, h1, g2, h2, A1, A2)
+    return c == challenge(curve, tag, ctx, g1, h1, g2, h2, A1, A2)
 
 
 # ------------------------------------------------- bukti OR: m dalam {0, 1}
@@ -70,7 +98,7 @@ def _bit_targets(curve, ct):
     return [C2, curve.sub(C2, curve.G)]   # pernyataan j: (G, PK, C1, C2 - jG) tuple Diffie-Hellman
 
 
-def bit_prove(curve, PK, ct, m: int, r: int, ctx: str):
+def bit_prove(curve, PK, ct, m: int, r: int, ctx: Ctx):
     """Pembukti tahu r dan m in {0,1} dengan ct = (rG, mG + rPK). Kembalikan (c0, c1, z0, z1)."""
     if m not in (0, 1):
         raise ValueError("bit_prove hanya untuk m in {0,1}")
@@ -84,7 +112,7 @@ def bit_prove(curve, PK, ct, m: int, r: int, ctx: str):
     B[s] = curve.mul_add(zs, PK, -cs, T[s])
     w = curve.random_scalar()                   # cabang benar -> komitmen asli
     A[m], B[m] = curve.mul(w, G), curve.mul(w, PK)
-    c = hash_to_scalar(curve, "bit", ctx, PK, C1, C2, A[0], B[0], A[1], B[1])
+    c = challenge(curve, "bit", ctx, PK, C1, C2, A[0], B[0], A[1], B[1])
     cm = (c - cs) % n
     zm = (w + cm * r) % n
     cc, zz = [0, 0], [0, 0]
@@ -93,7 +121,7 @@ def bit_prove(curve, PK, ct, m: int, r: int, ctx: str):
     return cc[0], cc[1], zz[0], zz[1]
 
 
-def bit_verify(curve, PK, ct, proof, ctx: str) -> bool:
+def bit_verify(curve, PK, ct, proof, ctx: Ctx) -> bool:
     try:
         c0, c1, z0, z1 = proof
     except (TypeError, ValueError):
@@ -107,5 +135,5 @@ def bit_verify(curve, PK, ct, proof, ctx: str) -> bool:
     B0 = curve.mul_add(z0, PK, -c0, T[0])
     A1 = curve.mul_add(z1, G, -c1, C1)
     B1 = curve.mul_add(z1, PK, -c1, T[1])
-    c = hash_to_scalar(curve, "bit", ctx, PK, C1, C2, A0, B0, A1, B1)
+    c = challenge(curve, "bit", ctx, PK, C1, C2, A0, B0, A1, B1)
     return (c0 + c1) % curve.n == c

@@ -16,7 +16,9 @@ berhingga GF(p) (slide 12-14) agar semua operasi berupa bilangan bulat tanpa pem
 **Penggandaan** `2P` (slide 13-15, 29): garis singgung. `m = (3xp^2+a)/(2yp)`, `xr = m^2-2xp`. Jika `yp=0` maka `2P=O`. Kode: `Curve.double`.
 
 **Perkalian titik** `kP` (slide 19): double-and-add, contoh `23P = 2(2(2(2P)+P)+P)+P`. Kode: `Curve.mul`
-(O(log k) operasi, jadi `kP` mudah).
+(O(log k) operasi, jadi `kP` mudah). Kelemahannya: *add* hanya dilakukan untuk bit 1, sehingga waktu `kP` naik
+seiring jumlah bit 1 di `k` dan membocorkan informasi kunci. Montgomery ladder (`Curve.mul_ladder`) selalu melakukan satu *add* dan satu *double*
+per bit, sehingga korelasi itu hilang; ladder dipakai untuk nonce ECDSA, ECDH, dan dekripsi parsial trustee.
 
 **ECDLP** (slide 20): diberikan `P` dan `Q=kP`, mencari `k` sulit. Ini satu-satunya "pintu satu arah" yang menjadi dasar
 keamanan semua skema di proyek ini. Kode: `ecc/dlog.py` (hanya praktis untuk `k` kecil) dan demo serangan.
@@ -25,9 +27,11 @@ keamanan semua skema di proyek ini. Kode: `ecc/dlog.py` (hanya praktis untuk `k`
 
 **ECDH** (slide 37-39). `A=aB`, `Bb=bB`, rahasia bersama `abB`. Penyadap hanya melihat `aB` dan `bB`; menghitung `abB`
 dari keduanya adalah masalah Diffie-Hellman eliptik. Koordinat-x diturunkan jadi kunci simetris dengan HKDF.
-Kunci publik lawan selalu divalidasi (`is_valid_public`) untuk mencegah *invalid-curve attack*.
+Kunci publik lawan selalu divalidasi (`is_valid_public`) untuk mencegah *invalid-curve attack*: rumus add/double
+tidak memakai `b`, jadi tanpa validasi titik dari kurva lain yang berorde kecil bisa membocorkan sebagian kunci.
 
-**EC-ElGamal klasik** (slide 40-42). Pesan -> titik `PM` (Koblitz, slide 44-45). `C = (kB, PM + k·PB)`;
+**EC-ElGamal klasik** (slide 40-42). Pesan -> titik `PM` (Koblitz, slide 44-45). `C = (kB, PM + k·PB)` dengan nonce
+`k` acak di `[1, n-1]` (slide 41 menulis `[1, p-1]`; lihat koreksi di bagian 4);
 dekripsi `PM = C2 - b·C1` karena `k·PB = k·b·B = b·(kB)`. Demo teks: `python main.py toy`.
 
 **EC-ElGamal lifted** (dipakai e-voting). Pesan `m` (integer kecil) dienkripsi sebagai `mG`: `C = (rG, mG + r·PK)`.
@@ -53,11 +57,21 @@ lawannya, dan server tidak akan sadar. Solusinya, pemilih membuktikan tanpa memb
 ## 4. Pertanyaan yang mungkin ditanyakan dosen
 
 - **Kenapa ECC, bukan RSA?** Keamanan setara dengan kunci jauh lebih pendek: 256-bit ECC ~ 3072-bit RSA (slide 46); cocok untuk perangkat terbatas (slide 47-48).
-- **Mengapa kunci privat dipilih di `[1, n-1]`, bukan `[1, p-1]`?** `n` = orde titik basis; kunci di atas `n` ekuivalen dengan `k mod n`.
+  Hasil ukur `bench.py` (keduanya lewat OpenSSL): membuat kunci ECC ~8700× lebih cepat dan menandatangani ~70× lebih
+  cepat; tanda tangan 64 byte vs 384 byte. Verifikasi RSA justru sedikit lebih cepat (0,08 vs 0,10 ms) karena
+  eksponen publiknya kecil (e = 65537), jadi jawaban jujurnya: ECC unggul di ukuran, keygen, dan sign.
+- **Mengapa kunci privat dipilih di `[1, n-1]`, bukan `[1, p-1]`?** `n` = orde titik basis, jadi `kG = (k mod n)G`:
+  kunci di atas `n` ekuivalen dengan `k mod n`, dan memilih dari `[1, p-1]` membuat sebaran kunci tidak seragam.
+  Koreksi yang sama berlaku untuk **nonce `k` EC-ElGamal di slide 41** (ditulis `[1, p-1]`) dan kunci privat di
+  slide 35. Kode memakai `[1, n-1]` untuk keduanya (`Curve.random_scalar`).
 - **Apa itu titik O?** Elemen netral grup (slide 12), dilambangkan `None` di kode.
 - **Kenapa kurva P-256?** Kurva standar NIST dengan orde prima (kofaktor 1), parameter teruji. Kurva mainan hanya untuk demonstrasi.
 - **Apakah BSGS bisa memecahkan P-256?** Tidak: butuh ~2^128 langkah (lihat `python main.py attack`).
 - **Apakah sistem ini aman untuk pemilu sungguhan?** Tidak; lihat bagian *Batasan* di README.
+- **Properti keamanan apa saja yang dipenuhi?** Lihat tabel *Properti keamanan* di README: eligibility, uniqueness,
+  validitas surat suara, integritas papan, verifiabilitas individual, cast-as-intended (Benaloh), dan verifiabilitas
+  universal sudah ada. Privasi penuh hanya di CLI dengan `trustee.py` terpisah. Receipt-freeness di luar cakupan,
+  dan robustness belum ada karena dekripsi masih *n-of-n*.
 - **Bagaimana suara tetap rahasia padahal server tahu siapa yang sudah memilih?** Isi suara terenkripsi dengan kunci yang
   hanya bisa dipakai bersama oleh semua trustee, dan yang didekripsi hanya total, bukan suara individu.
 

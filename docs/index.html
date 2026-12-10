@@ -4,9 +4,12 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f4f3ed">
-    <meta name="description" content="Prototipe edukasi e-voting: backend lokal memakai ECC, sedangkan pratinjau GitHub Pages hanya simulasi browser.">
+    <meta name="description" content="Prototipe edukasi e-voting berbasis ECC P-256: enkripsi di browser, tally homomorfik, dan audit publik. Di GitHub Pages seluruh peran disimulasikan di browser.">
     <title>Suara — ECC E-Voting</title>
     <link rel="stylesheet" href="app.css">
+    <script src="ecc.js" defer></script>
+    <script src="evoting.js" defer></script>
+    <script src="simulation.js" defer></script>
     <script src="app.js" defer></script>
   </head>
   <body>
@@ -70,6 +73,7 @@
         <section class="notice-row" aria-label="Peringatan sistem demo">
           <span class="notice-icon" aria-hidden="true">i</span>
           <p id="notice-copy"><strong>Prototipe edukasi, bukan pemilu sungguhan.</strong> <span id="notice-detail">Akun dan kata sandi disediakan untuk demo; bukan identitas resmi.</span></p>
+          <button class="text-button notice-reset" id="reset-simulation" type="button" hidden>Reset simulasi ↺</button>
           <span class="notice-side">UNTUK PEMBELAJARAN</span>
         </section>
 
@@ -143,12 +147,28 @@
               </fieldset>
 
               <div class="ballot-actions">
-                <p class="privacy-note"><span class="privacy-lock" aria-hidden="true">⌑</span> <span id="privacy-copy">Pilihan dienkripsi sebelum dihitung.</span></p>
+                <p class="privacy-note"><span class="privacy-lock" aria-hidden="true">⌑</span> <span id="privacy-copy">Pilihan dienkripsi di browser Anda sebelum dikirim.</span></p>
                 <button class="button button-primary" type="submit" id="submit-vote">
-                  <span>Kirim suara</span>
+                  <span>Enkripsi pilihan</span>
                   <span class="button-arrow" aria-hidden="true">↗</span>
                 </button>
               </div>
+              <section class="benaloh-panel" id="benaloh-panel" aria-labelledby="benaloh-title" hidden>
+                <span class="card-overline" id="benaloh-title">SURAT SUARA TERENKRIPSI SIAP · <span id="benaloh-choice"></span></span>
+                <p class="benaloh-fingerprint">Sidik jari <code id="ballot-fingerprint"></code></p>
+                <p class="benaloh-help">
+                  Catat sidik jari ini. <strong>Kirim</strong> untuk memberikan suara, atau <strong>Audit</strong>
+                  untuk membuka keacakan dan memastikan perangkat Anda mengenkripsi pilihan yang benar
+                  (Benaloh challenge). Surat suara yang diaudit dibuang dan dibuat ulang dengan keacakan baru.
+                </p>
+                <div class="benaloh-actions">
+                  <button class="button button-primary" type="button" id="cast-ballot"><span>Kirim surat suara ini</span><span class="button-arrow" aria-hidden="true">↗</span></button>
+                  <button class="button button-outline" type="button" id="audit-ballot"><span>Audit (buka &amp; buang)</span></button>
+                  <button class="button button-outline" type="button" id="renew-ballot" hidden><span>Buat surat suara baru</span></button>
+                </div>
+                <div class="benaloh-result" id="benaloh-result" role="status" aria-live="polite" hidden></div>
+              </section>
+              <p class="key-status" id="key-status" hidden></p>
               <div class="form-message" id="vote-message" role="status" aria-live="polite"></div>
             </form>
 
@@ -169,8 +189,10 @@
               <div class="results-list" id="results-list"></div>
               <div class="results-footer">
                 <span id="total-votes">0 suara dihitung</span>
+                <button class="text-button" id="browser-audit" type="button">Audit ulang di browser <span aria-hidden="true">↻</span></button>
                 <button class="text-button" id="download-board" type="button"><span id="download-copy">Unduh data audit</span> <span aria-hidden="true">↓</span></button>
               </div>
+              <p class="browser-audit-result" id="browser-audit-result" role="status" aria-live="polite" hidden></p>
             </section>
           </div>
 
@@ -212,6 +234,7 @@
                 <span>Tutup & hitung suara</span>
                 <span aria-hidden="true">↗</span>
               </button>
+              <p class="admin-threshold" id="min-ballots-note"></p>
               <span class="admin-hint">AKSI DEMO · TIDAK DAPAT DIBATALKAN</span>
               <div class="form-message" id="admin-message" role="status" aria-live="polite"></div>
             </section>
@@ -249,8 +272,9 @@
               <h2 id="code-map-title">Dari rumus sampai hasil.</h2>
             </div>
             <p>
-              Ikuti tanggung jawab file inti dan urutan kerja satu suara. Bagian ini menjelaskan backend
-              Python lokal; GitHub Pages hanya menjalankan simulasi browser.
+              Ikuti tanggung jawab file inti dan urutan kerja satu suara. Kriptografi pemilih berjalan di
+              browser (port JavaScript dari kode Python yang sama); server Python hanya memverifikasi.
+              Di GitHub Pages, <code>simulation.js</code> menggantikan server dan trustee di browser.
             </p>
           </div>
 
@@ -349,12 +373,13 @@
             <article class="code-module">
               <span class="code-index">08</span>
               <div>
-                <h3>Server dan antarmuka</h3>
-                <code class="code-path">webapp.py · docs/index.html · docs/app.js · docs/app.css</code>
+                <h3>Browser dan server</h3>
+                <code class="code-path">docs/ecc.js · docs/evoting.js · docs/app.js · webapp.py</code>
                 <p>
-                  Server lokal menangani akun demo, sesi, API, dan menghubungkan UI ke mesin voting.
-                  HTML membentuk halaman, JavaScript mengatur interaksi, dan CSS mengatur tampilan.
-                  Di Pages, Python tidak berjalan: suara hanya simulasi lokal di browser.
+                  <code>ecc.js</code> dan <code>evoting.js</code> adalah port BigInt dari <code>ecc/</code>
+                  dan <code>evoting/</code>: browser membuat kunci ECDSA, mengenkripsi, membuktikan, dan
+                  menandatangani. <code>webapp.py</code> hanya menerima kunci publik dan surat suara
+                  terenkripsi, lalu menjalankan <code>Election.submit</code>.
                 </p>
               </div>
             </article>
@@ -362,21 +387,21 @@
 
           <div class="code-flow">
             <div class="code-flow-heading">
-              <span class="section-kicker">URUTAN EKSEKUSI BACKEND</span>
+              <span class="section-kicker">URUTAN EKSEKUSI</span>
               <h3>Yang terjadi saat satu suara dikirim</h3>
             </div>
             <ol>
               <li>
                 <span class="flow-index">01</span>
-                <div><strong>Autentikasi</strong><p><code>webapp.py</code> memeriksa sesi dan peran pemilih.</p></div>
+                <div><strong>Autentikasi &amp; kunci</strong><p><code>webapp.py</code> memeriksa sesi; browser membuat kunci ECDSA dan hanya mendaftarkan kunci publiknya.</p></div>
               </li>
               <li>
                 <span class="flow-index">02</span>
-                <div><strong>Buat surat suara</strong><p><code>Voter.cast</code> membuat pilihan terenkripsi dengan bukti dan tanda tangan.</p></div>
+                <div><strong>Enkripsi di browser</strong><p><code>docs/evoting.js</code> mengenkripsi pilihan (EC-ElGamal), membuat bukti zero-knowledge, dan menandatanganinya.</p></div>
               </li>
               <li>
                 <span class="flow-index">03</span>
-                <div><strong>Verifikasi dan catat</strong><p><code>Election.submit</code> memeriksa surat suara lalu membuat tanda terima berantai hash.</p></div>
+                <div><strong>Verifikasi dan catat</strong><p><code>Election.submit</code> memeriksa surat suara, menambahkannya ke rantai hash, dan mengembalikan receipt bertanda tangan server.</p></div>
               </li>
               <li>
                 <span class="flow-index">04</span>
@@ -384,7 +409,7 @@
               </li>
               <li>
                 <span class="flow-index">05</span>
-                <div><strong>Audit ulang</strong><p><code>evoting/audit.py</code> memverifikasi papan dan hasil sebelum dipublikasikan.</p></div>
+                <div><strong>Audit ulang</strong><p><code>evoting/audit.py</code> dan audit di browser memverifikasi papan, receipt, dan hasil.</p></div>
               </li>
             </ol>
           </div>

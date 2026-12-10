@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="viz" viewBox="0 0 760 346" width="760" height="346" font-family='system-ui, -apple-system, "Segoe UI", sans-serif' role="img">
+<rect class="bg" x="0" y="0" width="760" height="346" fill="#ffffff"/>
+<text class="ink1" x="16.0" y="28.0" font-size="16" fill="#191919" text-anchor="start" font-weight="600">ECC P-256 vs RSA-3072, keduanya lewat library cryptography (OpenSSL)</text>
+<text class="ink2" x="16.0" y="48.0" font-size="12" fill="#666666" text-anchor="start">Median dan rentang min-maks dari 30 sampel per operasi; sumbu waktu logaritmik</text>
+<text class="ink2" x="16.0" y="336.0" font-size="11" fill="#666666" text-anchor="start">cryptography 41.0.7, OpenSSL 3.0.13 30 Jan 2024 · Intel(R) Core(TM) Ultra 7 155H</text>
+<circle class="f0" cx="21.0" cy="66.0" r="5" fill="#257de0"/>
+<text class="ink2" x="31.0" y="70.0" font-size="12" fill="#666666" text-anchor="start">ECC P-256</text>
+<circle class="f1" cx="122.8" cy="66.0" r="5" fill="#f47230"/>
+<text class="ink2" x="132.8" y="70.0" font-size="12" fill="#666666" text-anchor="start">RSA-3072</text>
+<line class="grid" x1="110.0" y1="94.0" x2="110.0" y2="268.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="110.0" y="286.0" font-size="11" fill="#666666" text-anchor="middle">0.01</text>
+<line class="grid" x1="186.7" y1="94.0" x2="186.7" y2="268.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="186.7" y="286.0" font-size="11" fill="#666666" text-anchor="middle">0.1</text>
+<line class="grid" x1="263.3" y1="94.0" x2="263.3" y2="268.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="263.3" y="286.0" font-size="11" fill="#666666" text-anchor="middle">1</text>
+<line class="grid" x1="340.0" y1="94.0" x2="340.0" y2="268.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="340.0" y="286.0" font-size="11" fill="#666666" text-anchor="middle">10</text>
+<line class="grid" x1="416.7" y1="94.0" x2="416.7" y2="268.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="416.7" y="286.0" font-size="11" fill="#666666" text-anchor="middle">100</text>
+<line class="grid" x1="493.3" y1="94.0" x2="493.3" y2="268.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="493.3" y="286.0" font-size="11" fill="#666666" text-anchor="middle">1000</text>
+<line class="grid" x1="570.0" y1="94.0" x2="570.0" y2="268.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="570.0" y="286.0" font-size="11" fill="#666666" text-anchor="middle">10000</text>
+<text class="ink2" x="340.0" y="308.0" font-size="12" fill="#666666" text-anchor="middle">waktu per operasi (ms, skala log)</text>
+<text class="ink1" x="96.0" y="132.0" font-size="12" fill="#191919" text-anchor="end">keygen</text>
+<text class="ink2" x="588.0" y="132.0" font-size="12" fill="#666666" text-anchor="start">ECC 8704× lebih cepat</text>
+<line class="k0" x1="157.2" y1="120.0" x2="186.0" y2="120.0" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<g><title>ECC P-256 - keygen: median 0.0675 ms (rentang 0.0412 ms - 0.0980 ms)</title><circle cx="173.6" cy="120.0" r="12" fill="transparent"/><circle class="f0 ring" cx="173.6" cy="120.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<line class="k1" x1="443.9" y1="136.0" x2="526.7" y2="136.0" stroke="#f47230" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<g><title>RSA-3072 - keygen: median 587 ms (rentang 227 ms - 2720 ms)</title><circle cx="475.6" cy="136.0" r="12" fill="transparent"/><circle class="f1 ring" cx="475.6" cy="136.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/></g>
+<text class="ink1" x="96.0" y="188.0" font-size="12" fill="#191919" text-anchor="end">sign</text>
+<line class="grid" x1="16.0" y1="156.0" x2="744.0" y2="156.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="588.0" y="188.0" font-size="12" fill="#666666" text-anchor="start">ECC 70× lebih cepat</text>
+<line class="k0" x1="152.4" y1="176.0" x2="186.5" y2="176.0" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<g><title>ECC P-256 - sign: median 0.0383 ms (rentang 0.0357 ms - 0.0996 ms)</title><circle cx="154.7" cy="176.0" r="12" fill="transparent"/><circle class="f0 ring" cx="154.7" cy="176.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<line class="k1" x1="293.1" y1="192.0" x2="330.5" y2="192.0" stroke="#f47230" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<g><title>RSA-3072 - sign: median 2.69 ms (rentang 2.45 ms - 7.51 ms)</title><circle cx="296.3" cy="192.0" r="12" fill="transparent"/><circle class="f1 ring" cx="296.3" cy="192.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/></g>
+<text class="ink1" x="96.0" y="244.0" font-size="12" fill="#191919" text-anchor="end">verify</text>
+<line class="grid" x1="16.0" y1="212.0" x2="744.0" y2="212.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="588.0" y="244.0" font-size="12" fill="#666666" text-anchor="start">RSA 1.2× lebih cepat</text>
+<line class="k0" x1="183.4" y1="232.0" x2="223.1" y2="232.0" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<g><title>ECC P-256 - verify: median 0.0994 ms (rentang 0.0906 ms - 0.298 ms)</title><circle cx="186.5" cy="232.0" r="12" fill="transparent"/><circle class="f0 ring" cx="186.5" cy="232.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<line class="k1" x1="177.6" y1="248.0" x2="218.9" y2="248.0" stroke="#f47230" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<g><title>RSA-3072 - verify: median 0.0813 ms (rentang 0.0762 ms - 0.263 ms)</title><circle cx="179.8" cy="248.0" r="12" fill="transparent"/><circle class="f1 ring" cx="179.8" cy="248.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/></g>
+</svg>

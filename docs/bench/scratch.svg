@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="viz" viewBox="0 0 760 346" width="760" height="346" font-family='system-ui, -apple-system, "Segoe UI", sans-serif' role="img">
+<rect class="bg" x="0" y="0" width="760" height="346" fill="#ffffff"/>
+<text class="ink1" x="16.0" y="28.0" font-size="16" fill="#191919" text-anchor="start" font-weight="600">ECDSA P-256 from-scratch proyek ini, dibandingkan OpenSSL</text>
+<text class="ink2" x="16.0" y="48.0" font-size="12" fill="#666666" text-anchor="start">Median dan rentang min-maks dari 30 sampel; sumbu waktu logaritmik</text>
+<text class="ink2" x="16.0" y="336.0" font-size="11" fill="#666666" text-anchor="start">Mesin: Intel(R) Core(TM) Ultra 7 155H (22 thread, RAM 7.5 GB), CPython 3.12.3</text>
+<circle class="f0" cx="21.0" cy="66.0" r="5" fill="#257de0"/>
+<text class="ink2" x="31.0" y="70.0" font-size="12" fill="#666666" text-anchor="start">from-scratch (Python murni)</text>
+<circle class="f1" cx="252.4" cy="66.0" r="5" fill="#f47230"/>
+<text class="ink2" x="262.4" y="70.0" font-size="12" fill="#666666" text-anchor="start">OpenSSL (cryptography)</text>
+<line class="grid" x1="110.0" y1="94.0" x2="110.0" y2="268.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="110.0" y="286.0" font-size="11" fill="#666666" text-anchor="middle">0.01</text>
+<line class="grid" x1="225.0" y1="94.0" x2="225.0" y2="268.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="225.0" y="286.0" font-size="11" fill="#666666" text-anchor="middle">0.1</text>
+<line class="grid" x1="340.0" y1="94.0" x2="340.0" y2="268.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="340.0" y="286.0" font-size="11" fill="#666666" text-anchor="middle">1</text>
+<line class="grid" x1="455.0" y1="94.0" x2="455.0" y2="268.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="455.0" y="286.0" font-size="11" fill="#666666" text-anchor="middle">10</text>
+<line class="grid" x1="570.0" y1="94.0" x2="570.0" y2="268.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="570.0" y="286.0" font-size="11" fill="#666666" text-anchor="middle">100</text>
+<text class="ink2" x="340.0" y="308.0" font-size="12" fill="#666666" text-anchor="middle">waktu per operasi (ms, skala log)</text>
+<text class="ink1" x="96.0" y="132.0" font-size="12" fill="#191919" text-anchor="end">keygen</text>
+<text class="ink2" x="588.0" y="132.0" font-size="12" fill="#666666" text-anchor="start">OpenSSL 194× lebih cepat</text>
+<line class="k0" x1="456.2" y1="120.0" x2="484.4" y2="120.0" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<g><title>from-scratch (Python murni) - keygen: median 13.1 ms (rentang 10.2 ms - 18.0 ms)</title><circle cx="468.3" cy="120.0" r="12" fill="transparent"/><circle class="f0 ring" cx="468.3" cy="120.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<line class="k1" x1="180.8" y1="136.0" x2="224.0" y2="136.0" stroke="#f47230" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<g><title>OpenSSL (cryptography) - keygen: median 0.0675 ms (rentang 0.0412 ms - 0.0980 ms)</title><circle cx="205.3" cy="136.0" r="12" fill="transparent"/><circle class="f1 ring" cx="205.3" cy="136.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/></g>
+<text class="ink1" x="96.0" y="188.0" font-size="12" fill="#191919" text-anchor="end">sign</text>
+<line class="grid" x1="16.0" y1="156.0" x2="744.0" y2="156.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="588.0" y="188.0" font-size="12" fill="#666666" text-anchor="start">OpenSSL 418× lebih cepat</text>
+<line class="k0" x1="462.8" y1="176.0" x2="498.7" y2="176.0" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<g><title>from-scratch (Python murni) - sign: median 16.0 ms (rentang 11.7 ms - 24.0 ms)</title><circle cx="478.5" cy="176.0" r="12" fill="transparent"/><circle class="f0 ring" cx="478.5" cy="176.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<line class="k1" x1="173.6" y1="192.0" x2="224.8" y2="192.0" stroke="#f47230" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<g><title>OpenSSL (cryptography) - sign: median 0.0383 ms (rentang 0.0357 ms - 0.0996 ms)</title><circle cx="177.1" cy="192.0" r="12" fill="transparent"/><circle class="f1 ring" cx="177.1" cy="192.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/></g>
+<text class="ink1" x="96.0" y="244.0" font-size="12" fill="#191919" text-anchor="end">verify</text>
+<line class="grid" x1="16.0" y1="212.0" x2="744.0" y2="212.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="588.0" y="244.0" font-size="12" fill="#666666" text-anchor="start">OpenSSL 131× lebih cepat</text>
+<line class="k0" x1="459.0" y1="232.0" x2="484.0" y2="232.0" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<g><title>from-scratch (Python murni) - verify: median 13.1 ms (rentang 10.8 ms - 17.9 ms)</title><circle cx="468.4" cy="232.0" r="12" fill="transparent"/><circle class="f0 ring" cx="468.4" cy="232.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<line class="k1" x1="220.1" y1="248.0" x2="279.6" y2="248.0" stroke="#f47230" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<g><title>OpenSSL (cryptography) - verify: median 0.0994 ms (rentang 0.0906 ms - 0.298 ms)</title><circle cx="224.7" cy="248.0" r="12" fill="transparent"/><circle class="f1 ring" cx="224.7" cy="248.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/></g>
+</svg>

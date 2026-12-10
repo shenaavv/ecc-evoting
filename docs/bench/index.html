@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analisis kinerja ECC E-Voting</title>
+<style>
+:root { color-scheme: light; --bg: #f9f9f9; --card: #ffffff; --ink1: #191919; --ink2: #666666;
+        --line: rgba(11,11,11,0.10); --grid: #e7e7e7; }
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) { color-scheme: dark; --bg: #0b0b0b; --card: #191919; --ink1: #efefef;
+        --ink2: #9c9c9c; --line: rgba(255,255,255,0.10); --grid: #303030; }
+}
+:root[data-theme="dark"] { color-scheme: dark; --bg: #0b0b0b; --card: #191919; --ink1: #efefef;
+        --ink2: #9c9c9c; --line: rgba(255,255,255,0.10); --grid: #303030; }
+body { margin: 0; background: var(--bg); color: var(--ink1);
+       font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 820px; margin: 0 auto; padding: 32px 20px 64px; }
+h1 { font-size: 26px; margin: 0 0 4px; } h2 { font-size: 18px; margin: 0 0 8px; }
+.lead, .muted { color: var(--ink2); }
+figure { background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin: 20px 0;
+         padding: 12px; overflow-x: auto; }
+figure svg { display: block; max-width: 100%; height: auto; }
+figcaption { padding: 4px 6px 0; color: var(--ink2); font-size: 14px; }
+details { margin: 8px 6px 4px; } summary { cursor: pointer; color: var(--ink2); font-size: 14px; }
+table { border-collapse: collapse; margin-top: 8px; font-size: 13px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 4px 12px 4px 0; border-bottom: 1px solid var(--grid); }
+th { color: var(--ink2); font-weight: 600; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 16px; font-size: 14px; }
+dt { color: var(--ink2); } dd { margin: 0; }
+
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    :where(:not([data-theme="light"])) .viz .bg{fill:#191919}
+    :where(:not([data-theme="light"])) .viz .ink1{fill:#efefef}
+    :where(:not([data-theme="light"])) .viz .ink2{fill:#9c9c9c}
+    :where(:not([data-theme="light"])) .viz .grid{stroke:#303030}
+    :where(:not([data-theme="light"])) .viz .axis{stroke:#474747}
+    :where(:not([data-theme="light"])) .viz .ring{stroke:#191919}
+    :where(:not([data-theme="light"])) .viz .f0{fill:#338ced}
+    :where(:not([data-theme="light"])) .viz .k0{stroke:#338ced}
+    :where(:not([data-theme="light"])) .viz .f1{fill:#e76624}
+    :where(:not([data-theme="light"])) .viz .k1{stroke:#e76624}
+    :where(:not([data-theme="light"])) .viz .f2{fill:#00a888}
+    :where(:not([data-theme="light"])) .viz .k2{stroke:#00a888}
+  }
+}
+:root[data-theme="dark"] {
+    [data-theme="dark"] .viz .bg{fill:#191919}
+    [data-theme="dark"] .viz .ink1{fill:#efefef}
+    [data-theme="dark"] .viz .ink2{fill:#9c9c9c}
+    [data-theme="dark"] .viz .grid{stroke:#303030}
+    [data-theme="dark"] .viz .axis{stroke:#474747}
+    [data-theme="dark"] .viz .ring{stroke:#191919}
+    [data-theme="dark"] .viz .f0{fill:#338ced}
+    [data-theme="dark"] .viz .k0{stroke:#338ced}
+    [data-theme="dark"] .viz .f1{fill:#e76624}
+    [data-theme="dark"] .viz .k1{stroke:#e76624}
+    [data-theme="dark"] .viz .f2{fill:#00a888}
+    [data-theme="dark"] .viz .k2{stroke:#00a888}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Analisis kinerja</h1>
+<p class="lead">Dibuat oleh <code>python3 bench.py</code>. Setiap titik adalah median, garis tipis adalah rentang min-maks. Arahkan kursor ke titik untuk melihat angkanya, atau buka tabel data di bawah tiap grafik.</p>
+<dl>
+<dt>CPU</dt><dd>Intel(R) Core(TM) Ultra 7 155H (22 thread)</dd>
+<dt>RAM</dt><dd>7.5 GB</dd>
+<dt>Sistem operasi</dt><dd>Linux-5.15.167.4-microsoft-standard-WSL2-x86_64-with-glibc2.39</dd>
+<dt>Python</dt><dd>CPython 3.12.3</dd>
+<dt>Ulangan per titik</dt><dd>30</dd>
+<dt>Diukur</dt><dd>2026-12-10 22:48</dd>
+<dt>Library pembanding</dt><dd>cryptography 41.0.7, OpenSSL 3.0.13 30 Jan 2024</dd>
+<dt>Skema</dt><dd>ECDSA-SHA256; RSA-PSS-SHA256 (MGF1, salt maksimum), e = 65537</dd>
+</dl>
+<figure id="ballot_time">
+<svg xmlns="http://www.w3.org/2000/svg" class="viz" viewBox="0 0 760 420" width="760" height="420" font-family='system-ui, -apple-system, "Segoe UI", sans-serif' role="img">
+<rect class="bg" x="0" y="0" width="760" height="420" fill="#ffffff"/>
+<text class="ink1" x="16.0" y="28.0" font-size="16" fill="#191919" text-anchor="start" font-weight="600">Waktu membuat dan memverifikasi satu surat suara</text>
+<text class="ink2" x="16.0" y="48.0" font-size="12" fill="#666666" text-anchor="start">Median dan rentang min-maks dari 30 ulangan; implementasi Python from-scratch, P-256</text>
+<text class="ink2" x="16.0" y="410.0" font-size="11" fill="#666666" text-anchor="start">Mesin: Intel(R) Core(TM) Ultra 7 155H (22 thread, RAM 7.5 GB), CPython 3.12.3</text>
+<circle class="f0" cx="21.0" cy="66.0" r="5" fill="#257de0"/>
+<text class="ink2" x="31.0" y="70.0" font-size="12" fill="#666666" text-anchor="start">buat (enkripsi + bukti ZK + tanda tangan)</text>
+<circle class="f1" cx="353.2" cy="66.0" r="5" fill="#f47230"/>
+<text class="ink2" x="363.2" y="70.0" font-size="12" fill="#666666" text-anchor="start">verifikasi (server / auditor)</text>
+<line class="grid" x1="64.0" y1="342.0" x2="590.0" y2="342.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="56.0" y="346.0" font-size="11" fill="#666666" text-anchor="end">0</text>
+<line class="grid" x1="64.0" y1="264.0" x2="590.0" y2="264.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="56.0" y="268.0" font-size="11" fill="#666666" text-anchor="end">200</text>
+<line class="grid" x1="64.0" y1="186.0" x2="590.0" y2="186.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="56.0" y="190.0" font-size="11" fill="#666666" text-anchor="end">400</text>
+<line class="grid" x1="64.0" y1="108.0" x2="590.0" y2="108.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="56.0" y="112.0" font-size="11" fill="#666666" text-anchor="end">600</text>
+<text class="ink2" x="56.0" y="94.0" font-size="11" fill="#666666" text-anchor="start">waktu (ms)</text>
+<line class="axis" x1="64.0" y1="342.0" x2="590.0" y2="342.0" stroke="#c2c2c2" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="83.5" y="360.0" font-size="11" fill="#666666" text-anchor="middle">2</text>
+<text class="ink2" x="164.7" y="360.0" font-size="11" fill="#666666" text-anchor="middle">3</text>
+<text class="ink2" x="327.0" y="360.0" font-size="11" fill="#666666" text-anchor="middle">5</text>
+<text class="ink2" x="570.5" y="360.0" font-size="11" fill="#666666" text-anchor="middle">8</text>
+<text class="ink2" x="327.0" y="382.0" font-size="12" fill="#666666" text-anchor="middle">jumlah kandidat</text>
+<line class="k0" x1="83.5" y1="290.1" x2="83.5" y2="261.0" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k0" x1="79.5" y1="290.1" x2="87.5" y2="290.1" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k0" x1="79.5" y1="261.0" x2="87.5" y2="261.0" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k0" x1="164.7" y1="271.5" x2="164.7" y2="260.9" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k0" x1="160.7" y1="271.5" x2="168.7" y2="271.5" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k0" x1="160.7" y1="260.9" x2="168.7" y2="260.9" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k0" x1="327.0" y1="219.5" x2="327.0" y2="201.7" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k0" x1="323.0" y1="219.5" x2="331.0" y2="219.5" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k0" x1="323.0" y1="201.7" x2="331.0" y2="201.7" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k0" x1="570.5" y1="161.2" x2="570.5" y2="116.0" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k0" x1="566.5" y1="161.2" x2="574.5" y2="161.2" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k0" x1="566.5" y1="116.0" x2="574.5" y2="116.0" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<polyline class="k0" points="83.5,284.7 164.7,266.5 327.0,212.4 570.5,153.4" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<g><title>buat (enkripsi + bukti ZK + tanda tangan) - 2: median 147 ms (rentang 133 ms - 208 ms)</title><circle cx="83.5" cy="284.7" r="12" fill="transparent"/><circle class="f0 ring" cx="83.5" cy="284.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<g><title>buat (enkripsi + bukti ZK + tanda tangan) - 3: median 193 ms (rentang 181 ms - 208 ms)</title><circle cx="164.7" cy="266.5" r="12" fill="transparent"/><circle class="f0 ring" cx="164.7" cy="266.5" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<g><title>buat (enkripsi + bukti ZK + tanda tangan) - 5: median 332 ms (rentang 314 ms - 360 ms)</title><circle cx="327.0" cy="212.4" r="12" fill="transparent"/><circle class="f0 ring" cx="327.0" cy="212.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<g><title>buat (enkripsi + bukti ZK + tanda tangan) - 8: median 484 ms (rentang 463 ms - 580 ms)</title><circle cx="570.5" cy="153.4" r="12" fill="transparent"/><circle class="f0 ring" cx="570.5" cy="153.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<line class="k1" x1="83.5" y1="299.9" x2="83.5" y2="289.1" stroke="#f47230" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k1" x1="79.5" y1="299.9" x2="87.5" y2="299.9" stroke="#f47230" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k1" x1="79.5" y1="289.1" x2="87.5" y2="289.1" stroke="#f47230" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k1" x1="164.7" y1="283.0" x2="164.7" y2="273.1" stroke="#f47230" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k1" x1="160.7" y1="283.0" x2="168.7" y2="283.0" stroke="#f47230" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k1" x1="160.7" y1="273.1" x2="168.7" y2="273.1" stroke="#f47230" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k1" x1="327.0" y1="249.6" x2="327.0" y2="239.1" stroke="#f47230" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k1" x1="323.0" y1="249.6" x2="331.0" y2="249.6" stroke="#f47230" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k1" x1="323.0" y1="239.1" x2="331.0" y2="239.1" stroke="#f47230" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k1" x1="570.5" y1="200.6" x2="570.5" y2="182.2" stroke="#f47230" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k1" x1="566.5" y1="200.6" x2="574.5" y2="200.6" stroke="#f47230" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k1" x1="566.5" y1="182.2" x2="574.5" y2="182.2" stroke="#f47230" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<polyline class="k1" points="83.5,297.9 164.7,280.3 327.0,245.5 570.5,192.2" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<g><title>verifikasi (server / auditor) - 2: median 113 ms (rentang 108 ms - 136 ms)</title><circle cx="83.5" cy="297.9" r="12" fill="transparent"/><circle class="f1 ring" cx="83.5" cy="297.9" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/></g>
+<g><title>verifikasi (server / auditor) - 3: median 158 ms (rentang 151 ms - 177 ms)</title><circle cx="164.7" cy="280.3" r="12" fill="transparent"/><circle class="f1 ring" cx="164.7" cy="280.3" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/></g>
+<g><title>verifikasi (server / auditor) - 5: median 247 ms (rentang 237 ms - 264 ms)</title><circle cx="327.0" cy="245.5" r="12" fill="transparent"/><circle class="f1 ring" cx="327.0" cy="245.5" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/></g>
+<g><title>verifikasi (server / auditor) - 8: median 384 ms (rentang 362 ms - 410 ms)</title><circle cx="570.5" cy="192.2" r="12" fill="transparent"/><circle class="f1 ring" cx="570.5" cy="192.2" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/></g>
+<text class="ink1" x="586.5" y="157.4" font-size="12" fill="#191919" text-anchor="start">buat 484 ms</text>
+<text class="ink1" x="586.5" y="196.2" font-size="12" fill="#191919" text-anchor="start">verifikasi 384 ms</text>
+</svg>
+<figcaption>Waktu tumbuh linear dengan jumlah kandidat: tiap kandidat tambahan menambah sekitar 57 ms saat membuat dan 45 ms saat verifikasi, karena tiap kandidat punya satu ciphertext dan satu bukti OR sendiri.</figcaption>
+<details><summary>Tabel data: Waktu buat dan verifikasi surat suara</summary><table><thead><tr><th>kandidat</th><th>buat median (ms)</th><th>buat min-maks (ms)</th><th>verifikasi median (ms)</th><th>verifikasi min-maks (ms)</th></tr></thead><tbody><tr><td>2</td><td>146.9</td><td>133.2 - 207.8</td><td>113.2</td><td>107.9 - 135.7</td></tr><tr><td>3</td><td>193.5</td><td>180.7 - 208.0</td><td>158.2</td><td>151.3 - 176.8</td></tr><tr><td>5</td><td>332.3</td><td>314.0 - 359.9</td><td>247.3</td><td>236.8 - 263.9</td></tr><tr><td>8</td><td>483.6</td><td>463.5 - 579.5</td><td>384.1</td><td>362.4 - 409.7</td></tr></tbody></table></details>
+</figure>
+<figure id="ballot_size">
+<svg xmlns="http://www.w3.org/2000/svg" class="viz" viewBox="0 0 760 400" width="760" height="400" font-family='system-ui, -apple-system, "Segoe UI", sans-serif' role="img">
+<rect class="bg" x="0" y="0" width="760" height="400" fill="#ffffff"/>
+<text class="ink1" x="16.0" y="28.0" font-size="16" fill="#191919" text-anchor="start" font-weight="600">Ukuran satu surat suara di papan pengumuman</text>
+<text class="ink2" x="16.0" y="48.0" font-size="12" fill="#666666" text-anchor="start">JSON kanonik: ciphertext + bukti OR per kandidat, bukti jumlah, tanda tangan ECDSA</text>
+<text class="ink2" x="16.0" y="390.0" font-size="11" fill="#666666" text-anchor="start">Ukuran tetap untuk jumlah kandidat yang sama (hex panjang tetap, F6)</text>
+<line class="grid" x1="64.0" y1="322.0" x2="736.0" y2="322.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="56.0" y="326.0" font-size="11" fill="#666666" text-anchor="end">0</text>
+<line class="grid" x1="64.0" y1="244.0" x2="736.0" y2="244.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="56.0" y="248.0" font-size="11" fill="#666666" text-anchor="end">2000</text>
+<line class="grid" x1="64.0" y1="166.0" x2="736.0" y2="166.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="56.0" y="170.0" font-size="11" fill="#666666" text-anchor="end">4000</text>
+<line class="grid" x1="64.0" y1="88.0" x2="736.0" y2="88.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="56.0" y="92.0" font-size="11" fill="#666666" text-anchor="end">6000</text>
+<text class="ink2" x="56.0" y="74.0" font-size="11" fill="#666666" text-anchor="start">byte</text>
+<g><title>2: 1514 B</title><path class="f0" d="M136.0,322.0 V267.0 Q136.0,263.0 140.0,263.0 H156.0 Q160.0,263.0 160.0,267.0 V322.0 Z" fill="#257de0"/></g>
+<text class="ink1" x="148.0" y="255.0" font-size="12" fill="#191919" text-anchor="middle">1514 B</text>
+<text class="ink2" x="148.0" y="340.0" font-size="11" fill="#666666" text-anchor="middle">2</text>
+<g><title>3: 2082 B</title><path class="f0" d="M304.0,322.0 V244.8 Q304.0,240.8 308.0,240.8 H324.0 Q328.0,240.8 328.0,244.8 V322.0 Z" fill="#257de0"/></g>
+<text class="ink1" x="316.0" y="232.8" font-size="12" fill="#191919" text-anchor="middle">2082 B</text>
+<text class="ink2" x="316.0" y="340.0" font-size="11" fill="#666666" text-anchor="middle">3</text>
+<g><title>5: 3218 B</title><path class="f0" d="M472.0,322.0 V200.5 Q472.0,196.5 476.0,196.5 H492.0 Q496.0,196.5 496.0,200.5 V322.0 Z" fill="#257de0"/></g>
+<text class="ink1" x="484.0" y="188.5" font-size="12" fill="#191919" text-anchor="middle">3218 B</text>
+<text class="ink2" x="484.0" y="340.0" font-size="11" fill="#666666" text-anchor="middle">5</text>
+<g><title>8: 4922 B</title><path class="f0" d="M640.0,322.0 V134.0 Q640.0,130.0 644.0,130.0 H660.0 Q664.0,130.0 664.0,134.0 V322.0 Z" fill="#257de0"/></g>
+<text class="ink1" x="652.0" y="122.0" font-size="12" fill="#191919" text-anchor="middle">4922 B</text>
+<text class="ink2" x="652.0" y="340.0" font-size="11" fill="#666666" text-anchor="middle">8</text>
+<line class="axis" x1="64.0" y1="322.0" x2="736.0" y2="322.0" stroke="#c2c2c2" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="400.0" y="362.0" font-size="12" fill="#666666" text-anchor="middle">jumlah kandidat</text>
+</svg>
+<figcaption>Sekitar 568 byte per kandidat (ciphertext dua titik + bukti OR) ditambah sekitar 378 byte tetap (bukti jumlah, tanda tangan, identitas).</figcaption>
+<details><summary>Tabel data: Ukuran surat suara</summary><table><thead><tr><th>kandidat</th><th>byte</th><th>rata-rata byte per kandidat</th></tr></thead><tbody><tr><td>2</td><td>1514</td><td>757</td></tr><tr><td>3</td><td>2082</td><td>694</td></tr><tr><td>5</td><td>3218</td><td>644</td></tr><tr><td>8</td><td>4922</td><td>615</td></tr></tbody></table></details>
+</figure>
+<figure id="audit_time">
+<svg xmlns="http://www.w3.org/2000/svg" class="viz" viewBox="0 0 760 420" width="760" height="420" font-family='system-ui, -apple-system, "Segoe UI", sans-serif' role="img">
+<rect class="bg" x="0" y="0" width="760" height="420" fill="#ffffff"/>
+<text class="ink1" x="16.0" y="28.0" font-size="16" fill="#191919" text-anchor="start" font-weight="600">Waktu audit publik penuh terhadap jumlah pemilih</text>
+<text class="ink2" x="16.0" y="48.0" font-size="12" fill="#666666" text-anchor="start">3 kandidat, 3 trustee; median dan rentang dari 30 ulangan; semua bukti, rantai hash, dan hasil dicek</text>
+<text class="ink2" x="16.0" y="410.0" font-size="11" fill="#666666" text-anchor="start">Mesin: Intel(R) Core(TM) Ultra 7 155H (22 thread, RAM 7.5 GB), CPython 3.12.3</text>
+<line class="grid" x1="64.0" y1="342.0" x2="590.0" y2="342.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="56.0" y="346.0" font-size="11" fill="#666666" text-anchor="end">0</text>
+<line class="grid" x1="64.0" y1="278.5" x2="590.0" y2="278.5" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="56.0" y="282.5" font-size="11" fill="#666666" text-anchor="end">10</text>
+<line class="grid" x1="64.0" y1="215.0" x2="590.0" y2="215.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="56.0" y="219.0" font-size="11" fill="#666666" text-anchor="end">20</text>
+<line class="grid" x1="64.0" y1="151.5" x2="590.0" y2="151.5" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="56.0" y="155.5" font-size="11" fill="#666666" text-anchor="end">30</text>
+<line class="grid" x1="64.0" y1="88.0" x2="590.0" y2="88.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="56.0" y="92.0" font-size="11" fill="#666666" text-anchor="end">40</text>
+<text class="ink2" x="56.0" y="74.0" font-size="11" fill="#666666" text-anchor="start">waktu (s)</text>
+<line class="axis" x1="64.0" y1="342.0" x2="590.0" y2="342.0" stroke="#c2c2c2" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="83.5" y="360.0" font-size="11" fill="#666666" text-anchor="middle">10</text>
+<text class="ink2" x="299.9" y="360.0" font-size="11" fill="#666666" text-anchor="middle">50</text>
+<text class="ink2" x="570.5" y="360.0" font-size="11" fill="#666666" text-anchor="middle">100</text>
+<text class="ink2" x="327.0" y="382.0" font-size="12" fill="#666666" text-anchor="middle">jumlah pemilih (surat suara di papan)</text>
+<line class="k0" x1="83.5" y1="331.1" x2="83.5" y2="330.4" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k0" x1="79.5" y1="331.1" x2="87.5" y2="331.1" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k0" x1="79.5" y1="330.4" x2="87.5" y2="330.4" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k0" x1="299.9" y1="292.7" x2="299.9" y2="237.8" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k0" x1="295.9" y1="292.7" x2="303.9" y2="292.7" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k0" x1="295.9" y1="237.8" x2="303.9" y2="237.8" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k0" x1="570.5" y1="227.0" x2="570.5" y2="150.0" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k0" x1="566.5" y1="227.0" x2="574.5" y2="227.0" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<line class="k0" x1="566.5" y1="150.0" x2="574.5" y2="150.0" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<polyline class="k0" points="83.5,330.8 299.9,291.0 570.5,222.5" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<g><title>audit penuh - 10: median 1.77 s (rentang 1.72 s - 1.82 s)</title><circle cx="83.5" cy="330.8" r="12" fill="transparent"/><circle class="f0 ring" cx="83.5" cy="330.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<g><title>audit penuh - 50: median 8.03 s (rentang 7.76 s - 16.4 s)</title><circle cx="299.9" cy="291.0" r="12" fill="transparent"/><circle class="f0 ring" cx="299.9" cy="291.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<g><title>audit penuh - 100: median 18.8 s (rentang 18.1 s - 30.2 s)</title><circle cx="570.5" cy="222.5" r="12" fill="transparent"/><circle class="f0 ring" cx="570.5" cy="222.5" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<text class="ink1" x="586.5" y="226.5" font-size="12" fill="#191919" text-anchor="start">audit 18.8 s</text>
+</svg>
+<figcaption>Audit tumbuh linear, sekitar 191 ms per surat suara, karena tiap surat suara diverifikasi ulang (tanda tangan, bukti OR per kandidat, bukti jumlah).</figcaption>
+<details><summary>Tabel data: Waktu audit penuh</summary><table><thead><tr><th>pemilih</th><th>median (s)</th><th>min-maks (s)</th><th>ukuran papan (KB)</th></tr></thead><tbody><tr><td>10</td><td>1.77</td><td>1.72 - 1.82</td><td>28</td></tr><tr><td>50</td><td>8.03</td><td>7.76 - 16.41</td><td>124</td></tr><tr><td>100</td><td>18.82</td><td>18.11 - 30.23</td><td>244</td></tr></tbody></table></details>
+</figure>
+<figure id="ecc_vs_rsa">
+<svg xmlns="http://www.w3.org/2000/svg" class="viz" viewBox="0 0 760 346" width="760" height="346" font-family='system-ui, -apple-system, "Segoe UI", sans-serif' role="img">
+<rect class="bg" x="0" y="0" width="760" height="346" fill="#ffffff"/>
+<text class="ink1" x="16.0" y="28.0" font-size="16" fill="#191919" text-anchor="start" font-weight="600">ECC P-256 vs RSA-3072, keduanya lewat library cryptography (OpenSSL)</text>
+<text class="ink2" x="16.0" y="48.0" font-size="12" fill="#666666" text-anchor="start">Median dan rentang min-maks dari 30 sampel per operasi; sumbu waktu logaritmik</text>
+<text class="ink2" x="16.0" y="336.0" font-size="11" fill="#666666" text-anchor="start">cryptography 41.0.7, OpenSSL 3.0.13 30 Jan 2024 · Intel(R) Core(TM) Ultra 7 155H</text>
+<circle class="f0" cx="21.0" cy="66.0" r="5" fill="#257de0"/>
+<text class="ink2" x="31.0" y="70.0" font-size="12" fill="#666666" text-anchor="start">ECC P-256</text>
+<circle class="f1" cx="122.8" cy="66.0" r="5" fill="#f47230"/>
+<text class="ink2" x="132.8" y="70.0" font-size="12" fill="#666666" text-anchor="start">RSA-3072</text>
+<line class="grid" x1="110.0" y1="94.0" x2="110.0" y2="268.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="110.0" y="286.0" font-size="11" fill="#666666" text-anchor="middle">0.01</text>
+<line class="grid" x1="186.7" y1="94.0" x2="186.7" y2="268.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="186.7" y="286.0" font-size="11" fill="#666666" text-anchor="middle">0.1</text>
+<line class="grid" x1="263.3" y1="94.0" x2="263.3" y2="268.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="263.3" y="286.0" font-size="11" fill="#666666" text-anchor="middle">1</text>
+<line class="grid" x1="340.0" y1="94.0" x2="340.0" y2="268.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="340.0" y="286.0" font-size="11" fill="#666666" text-anchor="middle">10</text>
+<line class="grid" x1="416.7" y1="94.0" x2="416.7" y2="268.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="416.7" y="286.0" font-size="11" fill="#666666" text-anchor="middle">100</text>
+<line class="grid" x1="493.3" y1="94.0" x2="493.3" y2="268.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="493.3" y="286.0" font-size="11" fill="#666666" text-anchor="middle">1000</text>
+<line class="grid" x1="570.0" y1="94.0" x2="570.0" y2="268.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="570.0" y="286.0" font-size="11" fill="#666666" text-anchor="middle">10000</text>
+<text class="ink2" x="340.0" y="308.0" font-size="12" fill="#666666" text-anchor="middle">waktu per operasi (ms, skala log)</text>
+<text class="ink1" x="96.0" y="132.0" font-size="12" fill="#191919" text-anchor="end">keygen</text>
+<text class="ink2" x="588.0" y="132.0" font-size="12" fill="#666666" text-anchor="start">ECC 8704× lebih cepat</text>
+<line class="k0" x1="157.2" y1="120.0" x2="186.0" y2="120.0" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<g><title>ECC P-256 - keygen: median 0.0675 ms (rentang 0.0412 ms - 0.0980 ms)</title><circle cx="173.6" cy="120.0" r="12" fill="transparent"/><circle class="f0 ring" cx="173.6" cy="120.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<line class="k1" x1="443.9" y1="136.0" x2="526.7" y2="136.0" stroke="#f47230" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<g><title>RSA-3072 - keygen: median 587 ms (rentang 227 ms - 2720 ms)</title><circle cx="475.6" cy="136.0" r="12" fill="transparent"/><circle class="f1 ring" cx="475.6" cy="136.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/></g>
+<text class="ink1" x="96.0" y="188.0" font-size="12" fill="#191919" text-anchor="end">sign</text>
+<line class="grid" x1="16.0" y1="156.0" x2="744.0" y2="156.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="588.0" y="188.0" font-size="12" fill="#666666" text-anchor="start">ECC 70× lebih cepat</text>
+<line class="k0" x1="152.4" y1="176.0" x2="186.5" y2="176.0" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<g><title>ECC P-256 - sign: median 0.0383 ms (rentang 0.0357 ms - 0.0996 ms)</title><circle cx="154.7" cy="176.0" r="12" fill="transparent"/><circle class="f0 ring" cx="154.7" cy="176.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<line class="k1" x1="293.1" y1="192.0" x2="330.5" y2="192.0" stroke="#f47230" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<g><title>RSA-3072 - sign: median 2.69 ms (rentang 2.45 ms - 7.51 ms)</title><circle cx="296.3" cy="192.0" r="12" fill="transparent"/><circle class="f1 ring" cx="296.3" cy="192.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/></g>
+<text class="ink1" x="96.0" y="244.0" font-size="12" fill="#191919" text-anchor="end">verify</text>
+<line class="grid" x1="16.0" y1="212.0" x2="744.0" y2="212.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="588.0" y="244.0" font-size="12" fill="#666666" text-anchor="start">RSA 1.2× lebih cepat</text>
+<line class="k0" x1="183.4" y1="232.0" x2="223.1" y2="232.0" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<g><title>ECC P-256 - verify: median 0.0994 ms (rentang 0.0906 ms - 0.298 ms)</title><circle cx="186.5" cy="232.0" r="12" fill="transparent"/><circle class="f0 ring" cx="186.5" cy="232.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<line class="k1" x1="177.6" y1="248.0" x2="218.9" y2="248.0" stroke="#f47230" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<g><title>RSA-3072 - verify: median 0.0813 ms (rentang 0.0762 ms - 0.263 ms)</title><circle cx="179.8" cy="248.0" r="12" fill="transparent"/><circle class="f1 ring" cx="179.8" cy="248.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/></g>
+</svg>
+<figcaption>Pada tingkat keamanan setara (~128 bit, slide 46): keygen: ECC 8704× lebih cepat; sign: ECC 70× lebih cepat; verify: RSA 1.2× lebih cepat. Verifikasi RSA dengan eksponen publik kecil (e = 65537) justru lebih cepat, jadi klaim &#x27;ECC selalu lebih cepat&#x27; tidak tepat untuk verifikasi. Keygen RSA paling bervariasi karena harus mencari dua bilangan prima acak.</figcaption>
+<details><summary>Tabel data: ECC P-256 vs RSA-3072</summary><table><thead><tr><th>operasi</th><th>ECC median (ms)</th><th>ECC min-maks (ms)</th><th>RSA median (ms)</th><th>RSA min-maks (ms)</th></tr></thead><tbody><tr><td>keygen</td><td>0.0675</td><td>0.0412 - 0.0980</td><td>587.1931</td><td>226.9171 - 2719.9873</td></tr><tr><td>sign</td><td>0.0383</td><td>0.0357 - 0.0996</td><td>2.6907</td><td>2.4471 - 7.5071</td></tr><tr><td>verify</td><td>0.0994</td><td>0.0906 - 0.2983</td><td>0.0813</td><td>0.0762 - 0.2633</td></tr></tbody></table></details>
+</figure>
+<figure id="scratch">
+<svg xmlns="http://www.w3.org/2000/svg" class="viz" viewBox="0 0 760 346" width="760" height="346" font-family='system-ui, -apple-system, "Segoe UI", sans-serif' role="img">
+<rect class="bg" x="0" y="0" width="760" height="346" fill="#ffffff"/>
+<text class="ink1" x="16.0" y="28.0" font-size="16" fill="#191919" text-anchor="start" font-weight="600">ECDSA P-256 from-scratch proyek ini, dibandingkan OpenSSL</text>
+<text class="ink2" x="16.0" y="48.0" font-size="12" fill="#666666" text-anchor="start">Median dan rentang min-maks dari 30 sampel; sumbu waktu logaritmik</text>
+<text class="ink2" x="16.0" y="336.0" font-size="11" fill="#666666" text-anchor="start">Mesin: Intel(R) Core(TM) Ultra 7 155H (22 thread, RAM 7.5 GB), CPython 3.12.3</text>
+<circle class="f0" cx="21.0" cy="66.0" r="5" fill="#257de0"/>
+<text class="ink2" x="31.0" y="70.0" font-size="12" fill="#666666" text-anchor="start">from-scratch (Python murni)</text>
+<circle class="f1" cx="252.4" cy="66.0" r="5" fill="#f47230"/>
+<text class="ink2" x="262.4" y="70.0" font-size="12" fill="#666666" text-anchor="start">OpenSSL (cryptography)</text>
+<line class="grid" x1="110.0" y1="94.0" x2="110.0" y2="268.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="110.0" y="286.0" font-size="11" fill="#666666" text-anchor="middle">0.01</text>
+<line class="grid" x1="225.0" y1="94.0" x2="225.0" y2="268.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="225.0" y="286.0" font-size="11" fill="#666666" text-anchor="middle">0.1</text>
+<line class="grid" x1="340.0" y1="94.0" x2="340.0" y2="268.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="340.0" y="286.0" font-size="11" fill="#666666" text-anchor="middle">1</text>
+<line class="grid" x1="455.0" y1="94.0" x2="455.0" y2="268.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="455.0" y="286.0" font-size="11" fill="#666666" text-anchor="middle">10</text>
+<line class="grid" x1="570.0" y1="94.0" x2="570.0" y2="268.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="570.0" y="286.0" font-size="11" fill="#666666" text-anchor="middle">100</text>
+<text class="ink2" x="340.0" y="308.0" font-size="12" fill="#666666" text-anchor="middle">waktu per operasi (ms, skala log)</text>
+<text class="ink1" x="96.0" y="132.0" font-size="12" fill="#191919" text-anchor="end">keygen</text>
+<text class="ink2" x="588.0" y="132.0" font-size="12" fill="#666666" text-anchor="start">OpenSSL 194× lebih cepat</text>
+<line class="k0" x1="456.2" y1="120.0" x2="484.4" y2="120.0" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<g><title>from-scratch (Python murni) - keygen: median 13.1 ms (rentang 10.2 ms - 18.0 ms)</title><circle cx="468.3" cy="120.0" r="12" fill="transparent"/><circle class="f0 ring" cx="468.3" cy="120.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<line class="k1" x1="180.8" y1="136.0" x2="224.0" y2="136.0" stroke="#f47230" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<g><title>OpenSSL (cryptography) - keygen: median 0.0675 ms (rentang 0.0412 ms - 0.0980 ms)</title><circle cx="205.3" cy="136.0" r="12" fill="transparent"/><circle class="f1 ring" cx="205.3" cy="136.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/></g>
+<text class="ink1" x="96.0" y="188.0" font-size="12" fill="#191919" text-anchor="end">sign</text>
+<line class="grid" x1="16.0" y1="156.0" x2="744.0" y2="156.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="588.0" y="188.0" font-size="12" fill="#666666" text-anchor="start">OpenSSL 418× lebih cepat</text>
+<line class="k0" x1="462.8" y1="176.0" x2="498.7" y2="176.0" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<g><title>from-scratch (Python murni) - sign: median 16.0 ms (rentang 11.7 ms - 24.0 ms)</title><circle cx="478.5" cy="176.0" r="12" fill="transparent"/><circle class="f0 ring" cx="478.5" cy="176.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<line class="k1" x1="173.6" y1="192.0" x2="224.8" y2="192.0" stroke="#f47230" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<g><title>OpenSSL (cryptography) - sign: median 0.0383 ms (rentang 0.0357 ms - 0.0996 ms)</title><circle cx="177.1" cy="192.0" r="12" fill="transparent"/><circle class="f1 ring" cx="177.1" cy="192.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/></g>
+<text class="ink1" x="96.0" y="244.0" font-size="12" fill="#191919" text-anchor="end">verify</text>
+<line class="grid" x1="16.0" y1="212.0" x2="744.0" y2="212.0" stroke="#e7e7e7" stroke-width="1" stroke-linecap="round"/>
+<text class="ink2" x="588.0" y="244.0" font-size="12" fill="#666666" text-anchor="start">OpenSSL 131× lebih cepat</text>
+<line class="k0" x1="459.0" y1="232.0" x2="484.0" y2="232.0" stroke="#257de0" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<g><title>from-scratch (Python murni) - verify: median 13.1 ms (rentang 10.8 ms - 17.9 ms)</title><circle cx="468.4" cy="232.0" r="12" fill="transparent"/><circle class="f0 ring" cx="468.4" cy="232.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<line class="k1" x1="220.1" y1="248.0" x2="279.6" y2="248.0" stroke="#f47230" stroke-width="2" stroke-opacity="0.45" stroke-linecap="round"/>
+<g><title>OpenSSL (cryptography) - verify: median 0.0994 ms (rentang 0.0906 ms - 0.298 ms)</title><circle cx="224.7" cy="248.0" r="12" fill="transparent"/><circle class="f1 ring" cx="224.7" cy="248.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/></g>
+</svg>
+<figcaption>Implementasi from-scratch 131-418× lebih lambat dari OpenSSL. Kode ini untuk belajar: aritmetika affine di Python murni dengan satu invers modular per operasi titik (dan Montgomery ladder untuk nonce tanda tangan), sedangkan OpenSSL memakai kode C/assembly yang dioptimalkan dan tabel prakomputasi.</figcaption>
+<details><summary>Tabel data: Implementasi from-scratch</summary><table><thead><tr><th>operasi</th><th>from-scratch median (ms)</th><th>min-maks (ms)</th></tr></thead><tbody><tr><td>keygen</td><td>13.06</td><td>10.25 - 18.00</td></tr><tr><td>sign</td><td>16.02</td><td>11.68 - 23.99</td></tr><tr><td>verify</td><td>13.07</td><td>10.83 - 17.87</td></tr></tbody></table></details>
+</figure>
+<h2>Ukuran kunci dan tanda tangan</h2><table><thead><tr><th></th><th>ECC P-256</th><th>RSA-3072</th></tr></thead><tbody><tr><td>kunci publik</td><td>65 B</td><td>384 B (modulus)</td></tr><tr><td>tanda tangan</td><td>64 B (r, s; DER 72 B)</td><td>384 B</td></tr></tbody></table>
+</main>
+</body>
+</html>

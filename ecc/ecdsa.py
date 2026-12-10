@@ -9,6 +9,9 @@ Verifikasi:
 
 Nonce k dibuat deterministik (HMAC dari kunci privat dan hash pesan) sehingga
 tidak ada risiko RNG buruk. Parameter k= hanya untuk demo serangan nonce-reuse.
+kG dihitung dengan Montgomery ladder: waktu double-and-add bergantung pada jumlah bit 1
+nonce, dan bocoran sebagian nonce dari banyak tanda tangan cukup untuk memulihkan kunci
+(serangan lattice).
 """
 from __future__ import annotations
 
@@ -35,7 +38,7 @@ def sign(curve, d: int, msg: bytes, k: Optional[int] = None) -> Signature:
     counter = 0
     while True:
         kk = k if k is not None else _deterministic_k(curve, d, z, counter)
-        R = curve.mul(kk, curve.G)
+        R = curve.mul_ladder(kk, curve.G)        # nonce rahasia: ladder, bukan double-and-add (F11)
         r = R[0] % n
         if r != 0:
             s = pow(kk, -1, n) * (z + r * d) % n

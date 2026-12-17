@@ -10,7 +10,7 @@ Panduan ini memakai demo CLI agar alur dan keluarannya mudah diulang. `main.py` 
 
 ## Persiapan sebelum merekam
 
-Pastikan terminal sedang berada di folder repository. Siapkan editor untuk membuka `main.py`, `demos.py`, `evoting/election.py`, dan `evoting/audit.py`. Siapkan juga browser untuk demo website.
+Pastikan terminal sedang berada di folder repository. Saat membahas kode, buka dan share-screen **hanya `main.py`**. Siapkan browser terpisah untuk demo website.
 
 Perintah yang akan ditampilkan/dijalankan di video:
 
@@ -35,7 +35,7 @@ Tiga pemilih memenuhi ambang minimum tally bawaan. Opsi `--no-attacks` membuat d
 
 ### Pembicara 1 — Kanafira Vanesha Putri (0:00–1:35)
 
-**Tampilan dan perintah:** tunjukkan folder proyek, jalankan `python3 main.py --help`, lalu `python3 main.py vote --help`. Buka `main.py` baris 1–32 dan 57–68.
+**Tampilan dan perintah:** tunjukkan `main.py`, jalankan `python3 main.py --help`, lalu `python3 main.py vote --help`. Bahas bagian awal file dan parser CLI.
 
 **Naskah:**
 
@@ -43,7 +43,7 @@ Tiga pemilih memenuhi ambang minimum tally bawaan. Opsi `--no-attacks` membuat d
 >
 > Pertama saya tampilkan bantuan program. Perintah `python3 main.py --help` memperlihatkan daftar subperintah, sedangkan `python3 main.py vote --help` memperlihatkan opsi khusus voting. Di `main.py`, baris 1 sampai 21 menyiapkan lingkungan dan import; fungsi `main` di baris 30 membuat parser dan mendaftarkan subperintah.
 >
-> `main.py` adalah pengatur perintah, bukan tempat seluruh algoritma kriptografi. Aritmetika kurva ada di folder `ecc`, sementara aturan pemilihan dan audit ada di `evoting`. Pemisahan ini membuat entry point tetap ringkas: ia membaca perintah lalu memanggil fungsi demo yang sesuai.
+> `main.py` adalah pengatur perintah, bukan tempat seluruh algoritma kriptografi. File ini membaca perintah lalu memanggil demo yang sesuai; pemisahan tugas membuat entry point tetap ringkas.
 >
 > Saya akan membahas struktur dan pilihan perintah. Berikutnya Fika akan menjalankan voting dan menjelaskan proses yang terjadi setelah perintah diteruskan.
 
@@ -51,7 +51,7 @@ Tiga pemilih memenuhi ambang minimum tally bawaan. Opsi `--no-attacks` membuat d
 
 ### Pembicara 2 — Fika Arka Nuriyah (1:35–3:40)
 
-**Tampilan dan perintah:** buka `main.py` baris 36–46 dan 69–87, lalu `demos.py` fungsi `demo_vote` dan `evoting/election.py` fungsi `Voter.cast`, `Election.submit`, serta `Election.finish`. Jalankan:
+**Tampilan dan perintah:** tetap tampilkan **`main.py` saja**, khususnya pendaftaran opsi `vote`/`audit` dan cabang dispatch. Jalankan:
 
 ```bash
 python3 main.py vote --voters 3 --no-attacks --out board-demo.json
@@ -60,37 +60,35 @@ python3 main.py audit board-demo.json --receipts board-demo.receipts.json
 
 **Naskah:**
 
-> Pada `main.py` baris 36 sampai 46, perintah `vote` mendaftarkan opsi jumlah pemilih, kandidat, trustee, dan file output. Baris 69 sampai 85 memeriksa argumen lalu meneruskannya ke `demo_vote` di `demos.py`. Sekarang saya menjalankan tiga pemilih; opsi `--no-attacks` melewati simulasi serangan agar kita fokus pada alur utama.
+> Pada `main.py` baris 36 sampai 46, perintah `vote` mendaftarkan opsi jumlah pemilih, kandidat, trustee, dan file output. Baris 69 sampai 85 memeriksa argumen lalu meneruskannya ke demo voting. Sekarang saya menjalankan tiga pemilih; opsi `--no-attacks` melewati simulasi serangan agar kita fokus pada alur utama.
 >
-> Di `Voter.cast`, pilihan dijadikan vektor one-hot: hanya satu kandidat bernilai satu. Setiap nilai dienkripsi memakai EC-ElGamal lifted dengan kunci publik pemilihan. Secara ringkas, ciphertext-nya berbentuk `(rG, mG + rPK)`. Nilai acak `r` membuat ciphertext berbeda walaupun pilihan sama.
+> Dari sudut pandang alur program, perintah ini meneruskan konfigurasi ke demo voting. Secara konsep, pilihan menjadi vektor one-hot, lalu dienkripsi dengan EC-ElGamal lifted. Ciphertext berbentuk `(rG, mG + rPK)`; nilai acak `r` membuat hasil enkripsi berbeda meskipun pilihannya sama.
 >
-> Karena sifat homomorfik, ciphertext bisa dijumlahkan untuk mendapatkan tally tanpa membuka pilihan individu. Ballot juga menyertakan bukti zero-knowledge bahwa tiap nilai nol atau satu dan jumlahnya tepat satu. Tanda tangan ECDSA mengikat ballot ke pemilih.
+> Sifat homomorfik memungkinkan ciphertext dijumlahkan untuk mendapat tally tanpa membuka pilihan individu. Ballot juga dilengkapi bukti zero-knowledge tentang validitas pilihan dan tanda tangan ECDSA. Ini penjelasan alur sistem; source untuk algoritma tersebut tidak kita buka di video ini.
 >
-> Kemudian `Election.submit` memverifikasi pemilih, tanda tangan, dan bukti tersebut sebelum ballot masuk papan. Di output terlihat receipt dan ciphertext, bukan pilihan asli. Pada tally, `Election.finish` menggabungkan suara terenkripsi dan memverifikasi dekripsi parsial trustee.
->
-> Setelah hasil tersimpan, perintah audit menjalankan pemeriksaan publik dari `evoting/audit.py`. Pemeriksaan ini mencakup rantai hash, tanda tangan, bukti ZK, receipt, dan kecocokan tally. Hasilnya terlihat di terminal sebagai “SEMUA VALID”. Berikutnya Farhan akan menunjukkan pengalaman pengguna pada versi website.
+> Di layar, output memperlihatkan receipt, ciphertext, dan tally. Perintah `audit` meneruskan pemeriksaan publik; jika berhasil, terminal menampilkan “SEMUA VALID”. Pemeriksaannya mencakup rantai hash, tanda tangan, bukti zero-knowledge, receipt, dan kecocokan tally. Kita tetap hanya membahas cabang perintah di `main.py`, bukan membedah source lain. Berikutnya Farhan menunjukkan website.
 
-**Porsi kode:** bagian utama pembahasan; fokus pada dispatch `vote`, `Voter.cast`, `Election.submit`, tally, dan audit.
+**Porsi kode:** bagian utama pembahasan; fokus pada opsi CLI, validasi argumen, dan dispatch perintah `vote` serta `audit` di `main.py`.
 
 ### Pembicara 3 — S. Farhan Baig (3:40–5:00)
 
-**Tampilan dan perintah:** server `webapp.py` sudah berjalan sebelum rekaman. Pindah ke browser di `http://127.0.0.1:8000`, masuk sebagai `pemilih-01` / `suara2026`, pilih kandidat, tekan **Enkripsi pilihan**, lalu tekan **Kirim surat suara ini**. Tunjukkan receipt pada bagian **Jejak penerimaan**. Jangan menghabiskan waktu pada pembacaan kode.
+**Tampilan dan perintah:** server website sudah berjalan sebelum rekaman. Pindah ke browser di `http://127.0.0.1:8000`, masuk sebagai `pemilih-01` / `suara2026`, pilih kandidat, tekan **Enkripsi pilihan**, lalu tekan **Kirim surat suara ini**. Tunjukkan receipt pada bagian **Jejak penerimaan**. Jangan membuka source code.
 
 **Naskah:**
 
 > Sekarang kita lihat sisi pengguna melalui website lokal. Saya masuk sebagai pemilih demo dan membuka halaman pemilihan. Di browser, pilihan dienkripsi dan ditandatangani sebelum dikirim; server menerima ballot terenkripsi dan mengembalikan receipt.
 >
-> Setelah menekan **Enkripsi pilihan**, website menampilkan sidik jari ballot. Pemilih bisa memilih **Audit** untuk membuka dan membuang ballot, atau **Kirim** untuk memasukkan suara; receipt kemudian muncul di jejak penerimaan. Implementasi kriptografi browser berada di `docs/ecc.js` dan `docs/evoting.js`, sementara `webapp.py` menyediakan server lokal. Saya tidak akan membahas detail kode karena fokus bagian ini adalah pengalaman pengguna.
+> Setelah menekan **Enkripsi pilihan**, website menampilkan sidik jari ballot. Pemilih bisa memilih **Audit** untuk membuka dan membuang ballot, atau **Kirim** untuk memasukkan suara; receipt kemudian muncul di jejak penerimaan. Bagian saya fokus pada pengalaman pengguna website, bukan penjelasan source code.
 >
 > Website ini merupakan prototipe edukasi, bukan untuk pemilu sungguhan. Demonstrasi tadi memperlihatkan alur dari kode CLI sampai antarmuka pemilih. Terima kasih.
 
-**Porsi kode:** singkat—cukup sebut browser melakukan enkripsi, kode antarmuka ada di `docs/`, dan server ada di `webapp.py`. Fokus utama Farhan adalah memperlihatkan halaman website dan alur pengguna.
+**Porsi kode:** tidak membedah kode. Fokus Farhan adalah memperlihatkan halaman website dan alur pengguna.
 
 ## Panduan penjelasan baris demi baris `main.py`
 
 Nomor berikut merujuk ke `main.py` pada versi repository saat panduan ini dibuat. Baris kosong hanya memisahkan blok agar mudah dibaca dan tidak menjalankan instruksi.
 
-**Pembagian saat menjelaskan kode:** Kanafira membahas baris 1–57 (entry point dan pendaftaran semua perintah CLI). Fika membahas baris 57–100 dan alur fungsi voting/audit yang dipanggil. S. Farhan tidak perlu membahas tabel baris demi baris; cukup sebut hubungan singkat browser, `docs/ecc.js`, `docs/evoting.js`, dan `webapp.py` saat demo website.
+**Pembagian saat menjelaskan kode:** Kanafira membahas baris 1–57 (entry point dan pendaftaran semua perintah CLI). Fika membahas baris 57–100 (validasi argumen dan dispatch subperintah). Keduanya hanya membuka `main.py`; fungsi modul lain cukup disebut sebagai tujuan pemanggilan. S. Farhan fokus pada demo website tanpa membedah source code.
 
 | Baris | Penjelasan |
 |---:|---|
@@ -193,14 +191,8 @@ Nomor berikut merujuk ke `main.py` pada versi repository saat panduan ini dibuat
 | 104 | Memastikan blok berikut hanya dijalankan saat file ini dieksekusi langsung, bukan saat diimpor sebagai modul. |
 | 105 | Menjalankan `main()` dan meneruskan kode hasilnya ke sistem operasi sebagai exit code proses. |
 
-### Kode yang dipanggil saat demo voting
+### Batas pembahasan kode saat share-screen
 
-`main.py` tidak mengimplementasikan operasi kriptografi baris demi baris; ia mendaftarkan opsi CLI dan meneruskan pekerjaan ke modul lain. Saat menjelaskan detail algoritma, ikuti panggilan ini di editor:
+Tampilkan dan jelaskan **hanya `main.py`**. File ini membaca argumen, memvalidasi opsi, memilih cabang berdasarkan subperintah, lalu meneruskan pekerjaan ke fungsi demo. Jangan membuka atau membedah source file lain saat video; hasil terminal dan alur website cukup menjadi bukti demonya.
 
-1. `demos.py`, fungsi `demo_vote`: membuat trustee dan pemilih, menjalankan simulasi, menampilkan hasil, lalu menyimpan papan dan receipt.
-2. `evoting/election.py`, `Voter.cast`: membentuk ballot one-hot yang dienkripsi, disertai bukti dan tanda tangan.
-3. `evoting/election.py`, `Election.submit`: memvalidasi pemilih, ballot, lalu menambahkan ballot yang lolos ke papan.
-4. `evoting/election.py`, `Election.finish` dan `aggregate`: menjumlahkan ciphertext dan menyelesaikan tally dengan kontribusi trustee.
-5. `evoting/audit.py`, `audit`: memeriksa integritas papan dan hasil yang diumumkan tanpa meminta kunci privat pemilih.
-
-Untuk konteks matematis dan batasan keamanan proyek, lihat [PENJELASAN.md](PENJELASAN.md) dan bagian batasan pada [README.md](README.md).
+Untuk materi teori dan batasan keamanan yang dapat disampaikan tanpa membuka source lain, lihat [PENJELASAN.md](PENJELASAN.md) dan [README.md](README.md).

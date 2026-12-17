@@ -4,7 +4,7 @@
 - **Topik:** e-voting terenkripsi berbasis Elliptic Curve Cryptography (ECC)
 - **Pembicara 1:** Kanafira Vanesha Putri — pengantar dan entry point CLI
 - **Pembicara 2:** Fika Arka Nuriyah — mayoritas detail kode voting dan audit
-- **Pembicara 3:** S. Farhan Baig — demo website; penjelasan kode sangat singkat
+- **Pembicara 3:** S. Farhan Baig — demo website; penjelasan kode
 
 Panduan ini memakai demo CLI agar alur dan keluarannya mudah diulang. `main.py` adalah titik masuk dan pengatur perintah; proses voting, bukti kriptografi, tally, serta audit berada di modul lain. Penjelasan seluruh baris `main.py` tersedia di bagian akhir dokumen ini.
 
